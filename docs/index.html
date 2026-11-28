@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lara Travel — Турагентство в Шымкенте | Туры, авиабилеты, визы и страховки</title>
+  <meta
+    name="description"
+    content="Турагентство Lara Travel в Шымкенте (менеджер Лаура). Подбор туров по всем туроператорам Казахстана с вылетом из Шымкента (CIT) и Алматы (ALA), авиабилеты, визы, медстраховки и рассрочка Kaspi 12/24 и Halyk Bank."
+  />
+  <meta name="theme-color" content="#0B3B52" />
+
+  <!-- Fonts: Manrope (Cyrillic UI) + Pacifico (Logo Script) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Pacifico&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Inline Theme Init (prevents flash before CSS loads) -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("lara_travel_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (prefersDark ? "dark" : "light"));
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="scroll-progress" id="scroll-progress" aria-hidden="true"></div>
+
+  <!-- ======================================================================
+       Sticky Header
+       ====================================================================== -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand-link" aria-label="Lara Travel — на главную">
+        <span class="brand-logo-wrap" data-logo-slot>
+          <!-- Inline fallback circular Lara Travel SVG logo -->
+          <svg
+            class="brand-logo-svg"
+            data-logo-fallback
+            viewBox="0 0 120 120"
+            role="img"
+            aria-label="Логотип Lara Travel"
+          >
+            <defs>
+              <linearGradient id="laraRingHeader" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F7941D" />
+                <stop offset="50%" stop-color="#F9B233" />
+                <stop offset="100%" stop-color="#00A8B5" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="56" fill="#FFFFFF" />
+            <circle cx="60" cy="60" r="53" fill="none" stroke="url(#laraRingHeader)" stroke-width="6" />
+            <!-- Subtle tropical palm tree silhouette -->
+            <g fill="#00A8B5" opacity="0.92">
+              <path d="M84 74 C83 62, 85 52, 89 43 L91 44 C88 53, 86 63, 87 74 Z" />
+              <path d="M89 44 C81 36, 73 36, 68 41 C75 40, 82 41, 88 45 Z" />
+              <path d="M90 43 C87 33, 94 27, 102 29 C96 31, 92 36, 91 43 Z" />
+              <path d="M90 44 C98 38, 105 40, 108 46 C102 43, 96 43, 90 46 Z" />
+              <path d="M88 45 C82 44, 76 47, 74 52 C79 49, 84 48, 89 47 Z" />
+            </g>
+            <!-- Script "Lara" -->
+            <text
+              x="54"
+              y="66"
+              text-anchor="middle"
+              fill="#F7941D"
+              font-family="'Pacifico', 'Brush Script MT', cursive"
+              font-size="31"
+            >Lara</text>
+            <!-- "- TRAVEL -" wordmark -->
+            <text
+              x="60"
+              y="87"
+              text-anchor="middle"
+              fill="#0B3B52"
+              font-family="'Manrope', sans-serif"
+              font-size="9.5"
+              font-weight="800"
+              letter-spacing="1.6"
+            >- TRAVEL -</text>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Lara Travel</span>
+          <span class="brand-meta">Шымкент • Турагентство</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" aria-label="Основная навигация">
+        <a href="#inquiry">Заявка</a>
+        <a href="#destinations">Направления</a>
+        <a href="#installments">Рассрочка</a>
+        <a href="#why-us">Почему мы</a>
+        <a href="#contacts">Контакты и 2GIS</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Переключить тему">
+          <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+          <span class="theme-toggle-label" id="theme-toggle-label">День</span>
+        </button>
+
+        <a
+          href="https://wa.me/77755414448?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%9B%D0%B0%D1%83%D1%80%D0%B0!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D1%82%D1%83%D1%80."
+          target="_blank"
+          rel="noopener noreferrer"
+          class="header-wa-btn"
+          aria-label="Написать Лауре в WhatsApp"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.91c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.88 11.88 0 0 0 5.73 1.46h.01c6.57 0 11.92-5.34 11.92-11.91 0-3.18-1.24-6.17-3.47-8.41Zm-8.46 18.3h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.52-5.23c0-5.46 4.45-9.9 9.93-9.9 2.65 0 5.14 1.03 7.01 2.91a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.86-9.91 9.86Zm5.44-7.42c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.08-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
+          </svg>
+          <span>+7 775 541 44 48</span>
+        </a>
+
+        <button type="button" class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Меню" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="mobile-drawer" id="mobile-drawer" aria-label="Мобильное меню">
+    <a href="#inquiry">Онлайн-заявка</a>
+    <a href="#destinations">Каталог направлений</a>
+    <a href="#installments">Рассрочка Kaspi / Halyk</a>
+    <a href="#why-us">Почему Lara Travel</a>
+    <a href="#contacts">Контакты и 2GIS</a>
+  </nav>
+
+  <main id="top">
+    <!-- ====================================================================
+         Hero Section
+         ==================================================================== -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div>
+          <span class="section-eyebrow">Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК</span>
+          <h1 class="hero-title">
+            Туры, авиабилеты и визы <span class="hero-title-accent">чётко под ваш запрос</span>
+          </h1>
+          <p class="hero-lead">
+            Сравниваем предложения ведущих туроператоров Казахстана, подбираем прямые и стыковочные вылеты, оформляем рассрочку и сопровождаем вас до возвращения домой.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#inquiry" class="btn btn-primary">Подобрать тур</a>
+            <a href="#destinations" class="btn btn-secondary">Смотреть направления</a>
+          </div>
+          <div class="hero-chips">
+            <span class="hero-chip"><span class="hero-chip-dot orange"></span>Kaspi 12 / 24 мес. и Halyk</span>
+            <span class="hero-chip"><span class="hero-chip-dot"></span>15+ популярных направлений</span>
+            <span class="hero-chip"><span class="hero-chip-dot"></span>Рейтинг 5.0 в 2GIS</span>
+          </div>
+        </div>
+
+        <aside class="hero-card reveal" aria-label="Карточка агентства">
+          <div class="hero-card-header">
+            <div class="hero-logo-badge" data-logo-slot>
+              <svg
+                class="brand-logo-svg"
+                data-logo-fallback
+                viewBox="0 0 120 120"
+                role="img"
+                aria-label="Логотип Lara Travel"
+              >
+                <defs>
+                  <linearGradient id="laraRingHero" x1="0%" y1="0%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#F7941D" />
+                    <stop offset="50%" stop-color="#F9B233" />
+                    <stop offset="100%" stop-color="#00A8B5" />
+                  </linearGradient>
+                </defs>
+                <circle cx="60" cy="60" r="56" fill="#FFFFFF" />
+                <circle cx="60" cy="60" r="53" fill="none" stroke="url(#laraRingHero)" stroke-width="6" />
+                <g fill="#00A8B5" opacity="0.92">
+                  <path d="M84 74 C83 62, 85 52, 89 43 L91 44 C88 53, 86 63, 87 74 Z" />
+                  <path d="M89 44 C81 36, 73 36, 68 41 C75 40, 82 41, 88 45 Z" />
+                  <path d="M90 43 C87 33, 94 27, 102 29 C96 31, 92 36, 91 43 Z" />
+                  <path d="M90 44 C98 38, 105 40, 108 46 C102 43, 96 43, 90 46 Z" />
+                  <path d="M88 45 C82 44, 76 47, 74 52 C79 49, 84 48, 89 47 Z" />
+                </g>
+                <text
+                  x="54"
+                  y="66"
+                  text-anchor="middle"
+                  fill="#F7941D"
+                  font-family="'Pacifico', 'Brush Script MT', cursive"
+                  font-size="31"
+                >Lara</text>
+                <text
+                  x="60"
+                  y="87"
+                  text-anchor="middle"
+                  fill="#0B3B52"
+                  font-family="'Manrope', sans-serif"
+                  font-size="9.5"
+                  font-weight="800"
+                  letter-spacing="1.6"
+                >- TRAVEL -</text>
+              </svg>
+            </div>
+            <div>
+              <h2 class="hero-card-title">Персональный менеджер — Лаура</h2>
+              <p class="hero-card-sub">Офис в центре Шымкента и онлайн-подбор по всему РК</p>
+            </div>
+          </div>
+
+          <div class="hero-facts">
+            <div class="hero-fact">
+              <div class="hero-fact-value">5.0 ★ в 2GIS</div>
+              <div class="hero-fact-label">90 подтверждённых отзывов</div>
+            </div>
+            <div class="hero-fact">
+              <div class="hero-fact-value">CIT и ALA</div>
+              <div class="hero-fact-label">Чартеры, регулярные, стыковки</div>
+            </div>
+            <div class="hero-fact">
+              <div class="hero-fact-value">4 услуги</div>
+              <div class="hero-fact-label">Туры, билеты, визы, страховка</div>
+            </div>
+            <div class="hero-fact">
+              <div class="hero-fact-value">БЦ Altura</div>
+              <div class="hero-fact-label">пр. Тауке хана 92, оф. 105</div>
+            </div>
+          </div>
+
+          <div class="hero-card-footer">
+            <span>Пн–Сб: 10:00–19:00 (перерыв 13:00–14:00)</span>
+            <a href="#contacts" class="btn-ghost" style="padding: 4px 8px;">На карте →</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Smart Multi-Service Inquiry Builder
+         ==================================================================== -->
+    <section id="inquiry" class="inquiry-section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Онлайн-заявка за 1 минуту</span>
+          <h2 class="section-title">Подберите тур или услугу — заявка сразу уйдёт Лауре в WhatsApp</h2>
+          <p class="section-subtitle">
+            Укажите ключевые параметры поездки: сообщение сформируется автоматически, чтобы менеджер сразу сверила цены по всем туроператорам и прислала актуальные варианты.
+          </p>
+        </div>
+
+        <div class="builder-card reveal" id="inquiry-card">
+          <div class="builder-tabs" role="tablist" aria-label="Выберите услугу">
+            <button type="button" class="service-tab is-active" role="tab" aria-selected="true" data-tab="tours">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+              </svg>
+              <span>Туры</span>
+            </button>
+
+            <button type="button" class="service-tab" role="tab" aria-selected="false" data-tab="flights">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path>
+              </svg>
+              <span>Авиабилеты</span>
+            </button>
+
+            <button type="button" class="service-tab" role="tab" aria-selected="false" data-tab="visas">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+                <circle cx="12" cy="10" r="3"></circle>
+                <path d="M8 17h8"></path>
+              </svg>
+              <span>Визы</span>
+            </button>
+
+            <button type="button" class="service-tab" role="tab" aria-selected="false" data-tab="insurance">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                <path d="M12 8v8M8 12h8"></path>
+              </svg>
+              <span>Медстраховка</span>
+            </button>
+          </div>
+
+          <div class="builder-body">
+            <!-- ==================== TAB 1: TOURS ==================== -->
+            <div class="tab-panel is-active" data-panel="tours" role="tabpanel">
+              <div class="form-grid">
+                <div class="field span-4">
+                  <label for="tour-city">Город вылета</label>
+                  <select id="tour-city" class="select"></select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-country">Страна отдыха <span class="required-mark">*</span></label>
+                  <select id="tour-country" class="select"></select>
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-resort">Курорт</label>
+                  <select id="tour-resort" class="select">
+                    <option value="Любой">Сначала выберите страну</option>
+                  </select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-flight-type">Тип перелёта</label>
+                  <select id="tour-flight-type" class="select">
+                    <option value="Любой">Любой перелёт</option>
+                    <option value="Прямой чартер">Прямой чартер</option>
+                    <option value="Прямой регулярный">Прямой регулярный</option>
+                    <option value="Стыковочный перелёт">Стыковочный перелёт</option>
+                  </select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-operator">Туроператор РК</label>
+                  <select id="tour-operator" class="select"></select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-date">Желаемая дата вылета</label>
+                  <input type="date" id="tour-date" class="input" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-nights">Количество ночей</label>
+                  <select id="tour-nights" class="select">
+                    <option value="6–7 ночей" selected>6–7 ночей</option>
+                    <option value="8–10 ночей">8–10 ночей</option>
+                    <option value="11–14 ночей">11–14 ночей</option>
+                    <option value="3 ночи">3 ночи</option>
+                    <option value="4 ночи">4 ночи</option>
+                    <option value="5 ночей">5 ночей</option>
+                    <option value="6 ночей">6 ночей</option>
+                    <option value="7 ночей">7 ночей</option>
+                    <option value="8 ночей">8 ночей</option>
+                    <option value="9 ночей">9 ночей</option>
+                    <option value="10 ночей">10 ночей</option>
+                    <option value="11 ночей">11 ночей</option>
+                    <option value="12 ночей">12 ночей</option>
+                    <option value="13 ночей">13 ночей</option>
+                    <option value="14 ночей">14 ночей</option>
+                    <option value="15 ночей">15 ночей</option>
+                    <option value="16 ночей">16 ночей</option>
+                    <option value="17 ночей">17 ночей</option>
+                    <option value="18 ночей">18 ночей</option>
+                    <option value="19 ночей">19 ночей</option>
+                    <option value="20 ночей">20 ночей</option>
+                    <option value="21 ночь">21 ночь</option>
+                  </select>
+                  <div class="pill-row">
+                    <button type="button" class="quick-pill is-active" data-nights-preset="6–7 ночей">6–7</button>
+                    <button type="button" class="quick-pill" data-nights-preset="8–10 ночей">8–10</button>
+                    <button type="button" class="quick-pill" data-nights-preset="11–14 ночей">11–14</button>
+                  </div>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-adults">Взрослые</label>
+                  <select id="tour-adults" class="select">
+                    <option value="1">1 взрослый</option>
+                    <option value="2" selected>2 взрослых</option>
+                    <option value="3">3 взрослых</option>
+                    <option value="4">4 взрослых</option>
+                    <option value="5">5 взрослых</option>
+                    <option value="6">6 взрослых</option>
+                    <option value="7">7 взрослых</option>
+                    <option value="8">8 взрослых</option>
+                  </select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-children">Дети (0–17 лет)</label>
+                  <select id="tour-children" class="select">
+                    <option value="0" selected>Без детей (0)</option>
+                    <option value="1">1 ребёнок</option>
+                    <option value="2">2 детей</option>
+                    <option value="3">3 детей</option>
+                    <option value="4">4 детей</option>
+                    <option value="5">5 детей</option>
+                  </select>
+                </div>
+
+                <!-- Dynamic child age fields (shown when Children > 0) -->
+                <div class="child-ages-box" id="tour-child-ages-box">
+                  <p class="child-ages-title">Укажите возраст каждого ребёнка — от этого зависит точная цена тура:</p>
+                  <div class="child-ages-grid" id="tour-child-ages-grid"></div>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-stars">Категория отеля</label>
+                  <select id="tour-stars" class="select">
+                    <option value="Не важно">Не важно</option>
+                    <option value="3*">3*</option>
+                    <option value="4*">4*</option>
+                    <option value="5*" selected>5*</option>
+                    <option value="5* DeLuxe">5* DeLuxe</option>
+                  </select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-meal">Тип питания</label>
+                  <select id="tour-meal" class="select">
+                    <option value="Любое">Любое питание</option>
+                    <option value="RO (без питания)">RO (без питания)</option>
+                    <option value="BB (завтраки)">BB (завтраки)</option>
+                    <option value="HB (завтрак+ужин)">HB (завтрак + ужин)</option>
+                    <option value="FB (полный пансион)">FB (полный пансион)</option>
+                    <option value="AI (всё включено)" selected>AI (всё включено)</option>
+                    <option value="UAI (ультра всё включено)">UAI (ультра всё включено)</option>
+                  </select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-budget">Ориентировочный бюджет</label>
+                  <div class="budget-group">
+                    <input
+                      type="text"
+                      id="tour-budget"
+                      class="input"
+                      placeholder="Напр.: до 1 200 000"
+                    />
+                    <select id="tour-currency" class="select" aria-label="Валюта бюджета">
+                      <option value="₸" selected>₸</option>
+                      <option value="$">$</option>
+                    </select>
+                  </div>
+                </div>
+
+                <label class="toggle-card" for="tour-installment">
+                  <span class="toggle-card-info">
+                    <span class="toggle-card-title">Нужна рассрочка Kaspi (12 / 24 мес.) или Halyk Bank</span>
+                    <span class="toggle-card-desc">Лаура сразу рассчитает ежемесячный платёж и подскажет условия оформления</span>
+                  </span>
+                  <input type="checkbox" id="tour-installment" class="switch-input" />
+                </label>
+
+                <div class="form-divider"></div>
+                <div class="form-section-label">Ваши контактные данные</div>
+
+                <div class="field span-4">
+                  <label for="tour-first-name">Имя <span class="required-mark">*</span></label>
+                  <input type="text" id="tour-first-name" class="input" placeholder="Например: Айдана" autocomplete="given-name" />
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-last-name">Фамилия</label>
+                  <input type="text" id="tour-last-name" class="input" placeholder="Необязательно" autocomplete="family-name" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="tour-phone">Телефон / WhatsApp</label>
+                  <input type="tel" id="tour-phone" class="input" placeholder="+7 7XX XXX XX XX" autocomplete="tel" />
+                </div>
+
+                <div class="field span-12">
+                  <label for="tour-notes">Пожелания к туру</label>
+                  <textarea
+                    id="tour-notes"
+                    class="textarea"
+                    placeholder="Например: первая береговая линия, аквапарк для детей, тёплый бассейн, молодёжный отель..."
+                  ></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== TAB 2: FLIGHTS ==================== -->
+            <div class="tab-panel" data-panel="flights" role="tabpanel">
+              <div class="form-grid">
+                <div class="field span-4">
+                  <label for="flight-from">Откуда <span class="required-mark">*</span></label>
+                  <input type="text" id="flight-from" class="input" value="Шымкент (CIT)" placeholder="Город вылета" />
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="flight-to">Куда <span class="required-mark">*</span></label>
+                  <input type="text" id="flight-to" class="input" placeholder="Например: Дубай, Стамбул, Анталья" />
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label>Тип маршрута</label>
+                  <div class="segmented-group" role="group" aria-label="Тип маршрута">
+                    <button type="button" class="segmented-btn is-active" data-route-mode="roundtrip">Туда и обратно</button>
+                    <button type="button" class="segmented-btn" data-route-mode="oneway">В одну сторону</button>
+                  </div>
+                </div>
+
+                <div class="field span-4">
+                  <label for="flight-depart">Дата вылета туда</label>
+                  <input type="date" id="flight-depart" class="input" />
+                </div>
+
+                <div class="field span-4" id="flight-return-field">
+                  <label for="flight-return">Дата обратно</label>
+                  <input type="date" id="flight-return" class="input" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="flight-class">Класс обслуживания</label>
+                  <select id="flight-class" class="select">
+                    <option value="Эконом" selected>Эконом</option>
+                    <option value="Комфорт">Комфорт</option>
+                    <option value="Бизнес">Бизнес</option>
+                  </select>
+                </div>
+
+                <div class="field span-6">
+                  <label for="flight-adults">Взрослые</label>
+                  <select id="flight-adults" class="select">
+                    <option value="1" selected>1 взрослый</option>
+                    <option value="2">2 взрослых</option>
+                    <option value="3">3 взрослых</option>
+                    <option value="4">4 взрослых</option>
+                    <option value="5">5 взрослых</option>
+                    <option value="6">6 взрослых</option>
+                    <option value="7">7 взрослых</option>
+                    <option value="8">8 взрослых</option>
+                  </select>
+                </div>
+
+                <div class="field span-6">
+                  <label for="flight-children">Дети (0–17 лет)</label>
+                  <select id="flight-children" class="select">
+                    <option value="0" selected>Без детей (0)</option>
+                    <option value="1">1 ребёнок</option>
+                    <option value="2">2 детей</option>
+                    <option value="3">3 детей</option>
+                    <option value="4">4 детей</option>
+                    <option value="5">5 детей</option>
+                  </select>
+                </div>
+
+                <div class="child-ages-box" id="flight-child-ages-box">
+                  <p class="child-ages-title">Укажите возраст детей для корректного расчёта тарифа:</p>
+                  <div class="child-ages-grid" id="flight-child-ages-grid"></div>
+                </div>
+
+                <div class="form-divider"></div>
+                <div class="form-section-label">Ваши контактные данные</div>
+
+                <div class="field span-4">
+                  <label for="flight-first-name">Имя <span class="required-mark">*</span></label>
+                  <input type="text" id="flight-first-name" class="input" placeholder="Ваше имя" />
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="flight-last-name">Фамилия</label>
+                  <input type="text" id="flight-last-name" class="input" placeholder="Необязательно" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="flight-phone">Телефон / WhatsApp</label>
+                  <input type="tel" id="flight-phone" class="input" placeholder="+7 7XX XXX XX XX" />
+                </div>
+
+                <div class="field span-12">
+                  <label for="flight-notes">Комментарий</label>
+                  <textarea id="flight-notes" class="textarea" placeholder="Например: нужен багаж 23 кг, только прямой рейс, гибкие даты ±2 дня..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== TAB 3: VISAS ==================== -->
+            <div class="tab-panel" data-panel="visas" role="tabpanel">
+              <div class="form-grid">
+                <div class="field span-4">
+                  <label for="visa-country">Страна <span class="required-mark">*</span></label>
+                  <input type="text" id="visa-country" class="input" list="visa-countries-list" placeholder="Например: Шенген, США, Великобритания" />
+                  <datalist id="visa-countries-list">
+                    <option value="Шенген (Европа)"></option>
+                    <option value="США"></option>
+                    <option value="Великобритания"></option>
+                    <option value="Канада"></option>
+                    <option value="Япония"></option>
+                    <option value="Сингапур"></option>
+                    <option value="Индия (Гоа)"></option>
+                    <option value="Китай"></option>
+                  </datalist>
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="visa-purpose">Цель поездки</label>
+                  <select id="visa-purpose" class="select">
+                    <option value="Туризм" selected>Туризм</option>
+                    <option value="Бизнес / деловая">Бизнес / деловая</option>
+                    <option value="Гостевая">Гостевая</option>
+                  </select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="visa-dates">Примерные даты поездки</label>
+                  <input type="text" id="visa-dates" class="input" placeholder="Например: май 2027" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="visa-count">Количество заявителей</label>
+                  <select id="visa-count" class="select">
+                    <option value="1" selected>1 заявитель</option>
+                    <option value="2">2 заявителя</option>
+                    <option value="3">3 заявителя</option>
+                    <option value="4">4 заявителя</option>
+                    <option value="5+">5 и более</option>
+                  </select>
+                </div>
+
+                <div class="field span-8">
+                  <label for="visa-ages">Возраст заявителей</label>
+                  <input type="text" id="visa-ages" class="input" placeholder="Например: 34, 31 и ребёнок 6 лет" />
+                </div>
+
+                <div class="form-divider"></div>
+                <div class="form-section-label">Ваши контактные данные</div>
+
+                <div class="field span-4">
+                  <label for="visa-first-name">Имя <span class="required-mark">*</span></label>
+                  <input type="text" id="visa-first-name" class="input" placeholder="Ваше имя" />
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="visa-last-name">Фамилия</label>
+                  <input type="text" id="visa-last-name" class="input" placeholder="Необязательно" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="visa-phone">Телефон / WhatsApp</label>
+                  <input type="tel" id="visa-phone" class="input" placeholder="+7 7XX XXX XX XX" />
+                </div>
+
+                <div class="field span-12">
+                  <label for="visa-notes">Комментарий</label>
+                  <textarea id="visa-notes" class="textarea" placeholder="Были ли ранее визы, нужна ли запись на биометрию, сроки..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- ==================== TAB 4: INSURANCE ==================== -->
+            <div class="tab-panel" data-panel="insurance" role="tabpanel">
+              <div class="form-grid">
+                <div class="field span-4">
+                  <label for="ins-country">Страна поездки <span class="required-mark">*</span></label>
+                  <input type="text" id="ins-country" class="input" placeholder="Например: Шенген, Турция, Таиланд" />
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="ins-start">Дата начала полиса</label>
+                  <input type="date" id="ins-start" class="input" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="ins-end">Дата окончания полиса</label>
+                  <input type="date" id="ins-end" class="input" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="ins-count">Кол-во застрахованных</label>
+                  <select id="ins-count" class="select">
+                    <option value="1" selected>1 человек</option>
+                    <option value="2">2 человека</option>
+                    <option value="3">3 человека</option>
+                    <option value="4">4 человека</option>
+                    <option value="5">5 человек</option>
+                    <option value="6+">6 и более</option>
+                  </select>
+                </div>
+
+                <div class="field span-4">
+                  <label for="ins-ages">Возраст застрахованных</label>
+                  <input type="text" id="ins-ages" class="input" placeholder="Например: 35, 32, 7" />
+                </div>
+
+                <div class="field span-4">
+                  <label>Активный отдых / спорт</label>
+                  <div class="segmented-group" role="group" aria-label="Активный отдых">
+                    <button type="button" class="segmented-btn is-active" data-active-rest="Нет">Нет</button>
+                    <button type="button" class="segmented-btn" data-active-rest="Да">Да</button>
+                  </div>
+                </div>
+
+                <div class="form-divider"></div>
+                <div class="form-section-label">Ваши контактные данные</div>
+
+                <div class="field span-4">
+                  <label for="ins-first-name">Имя <span class="required-mark">*</span></label>
+                  <input type="text" id="ins-first-name" class="input" placeholder="Ваше имя" />
+                  <span class="field-error"></span>
+                </div>
+
+                <div class="field span-4">
+                  <label for="ins-last-name">Фамилия</label>
+                  <input type="text" id="ins-last-name" class="input" placeholder="Необязательно" />
+                </div>
+
+                <div class="field span-4">
+                  <label for="ins-phone">Телефон / WhatsApp</label>
+                  <input type="tel" id="ins-phone" class="input" placeholder="+7 7XX XXX XX XX" />
+                </div>
+
+                <div class="field span-12">
+                  <label for="ins-notes">Комментарий</label>
+                  <textarea id="ins-notes" class="textarea" placeholder="Например: страховка для подачи на шенген, сумма покрытия 30 000 € / 50 000 $..."></textarea>
+                </div>
+              </div>
+            </div>
+
+            <!-- Shared Submit & Copy Actions -->
+            <div class="builder-actions">
+              <div class="builder-action-buttons">
+                <button type="button" class="btn btn-whatsapp" id="submit-whatsapp-btn">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.91c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.88 11.88 0 0 0 5.73 1.46h.01c6.57 0 11.92-5.34 11.92-11.91 0-3.18-1.24-6.17-3.47-8.41Zm-8.46 18.3h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.52-5.23c0-5.46 4.45-9.9 9.93-9.9 2.65 0 5.14 1.03 7.01 2.91a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.86-9.91 9.86Zm5.44-7.42c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.08-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
+                  </svg>
+                  Отправить заявку Лауре в WhatsApp
+                </button>
+                <button type="button" class="btn btn-secondary" id="copy-inquiry-btn">
+                  Скопировать заявку
+                </button>
+              </div>
+              <span class="builder-note">WhatsApp: +7 775 541 44 48 • Бесплатный расчёт</span>
+            </div>
+
+            <div class="form-feedback" id="form-feedback" role="alert"></div>
+
+            <details class="message-preview-details">
+              <summary>Посмотреть текст сообщения перед отправкой</summary>
+              <pre class="message-preview-pre" id="message-preview-pre"></pre>
+            </details>
+          </div>
+        </div>
+
+        <!--
+          ==================================================================
+          OPTIONAL FUTURE TOURVISOR WIDGET EMBED PLACEHOLDER
+          Uncomment and paste your official Tourvisor script & container
+          below when a Tourvisor subscription is connected for Lara Travel:
+
+          <div class="tourvisor-embed-slot" style="margin-top: 28px;">
+            <div class="tv-search-form tv-moduleid-YOUR_MODULE_ID"></div>
+            <script type="text/javascript" src="https://tourvisor.ru/module/init.js"></script>
+          </div>
+          ==================================================================
+        -->
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Interactive Direction Explorer
+         ==================================================================== -->
+    <section id="destinations" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Каталог направлений из РК</span>
+          <h2 class="section-title">Актуальные программы вылетов из Шымкента и Алматы</h2>
+          <p class="section-subtitle">
+            Фильтруйте по городу вылета, сезону, типу перелёта и туроператору — показаны только активные окна вылетов. Нажмите «Выбрать направление», чтобы мгновенно заполнить заявку.
+          </p>
+        </div>
+
+        <div class="explorer-filters reveal">
+          <div class="filter-pills-row">
+            <div class="filter-group" role="group" aria-label="Город вылета">
+              <span class="filter-group-label">Вылет:</span>
+              <button type="button" class="filter-pill is-active" data-filter-group="city" data-filter-value="all">Все города</button>
+              <button type="button" class="filter-pill" data-filter-group="city" data-filter-value="CIT">Шымкент (CIT)</button>
+              <button type="button" class="filter-pill" data-filter-group="city" data-filter-value="ALA">Алматы (ALA)</button>
+            </div>
+
+            <div class="filter-group" role="group" aria-label="Сезон">
+              <span class="filter-group-label">Сезон:</span>
+              <button type="button" class="filter-pill is-active" data-filter-group="season" data-filter-value="all">Все сезоны</button>
+              <button type="button" class="filter-pill" data-filter-group="season" data-filter-value="winter-2026-2027">Зима 2026–2027</button>
+              <button type="button" class="filter-pill" data-filter-group="season" data-filter-value="summer-2027">Лето 2027</button>
+              <button type="button" class="filter-pill" data-filter-group="season" data-filter-value="year-round">Круглый год</button>
+            </div>
+          </div>
+
+          <div class="filter-pills-row">
+            <div class="filter-group" role="group" aria-label="Тип перелёта">
+              <span class="filter-group-label">Перелёт:</span>
+              <button type="button" class="filter-pill is-active" data-filter-group="flightType" data-filter-value="all">Любой</button>
+              <button type="button" class="filter-pill" data-filter-group="flightType" data-filter-value="direct-charter">Прямой чартер</button>
+              <button type="button" class="filter-pill" data-filter-group="flightType" data-filter-value="direct-regular">Прямой регулярный</button>
+              <button type="button" class="filter-pill" data-filter-group="flightType" data-filter-value="connecting">Стыковочный</button>
+            </div>
+          </div>
+
+          <div class="filter-selects-row">
+            <div class="field" style="grid-column: auto;">
+              <label for="filter-country">Страна</label>
+              <select id="filter-country" class="select"></select>
+            </div>
+
+            <div class="field" style="grid-column: auto;">
+              <label for="filter-resort">Курорт</label>
+              <select id="filter-resort" class="select"></select>
+            </div>
+
+            <div class="field" style="grid-column: auto;">
+              <label for="filter-operator">Туроператор РК</label>
+              <select id="filter-operator" class="select"></select>
+            </div>
+
+            <button type="button" class="btn btn-secondary btn-sm" id="filter-reset">Сбросить</button>
+          </div>
+        </div>
+
+        <div class="filter-meta-row">
+          <div class="results-count" id="results-count">Загрузка направлений...</div>
+          <div class="flight-legend" aria-label="Обозначение типов перелётов">
+            <span class="badge badge-charter">Прямой чартер</span>
+            <span class="badge badge-regular">Прямой регулярный</span>
+            <span class="badge badge-connecting">Стыковочный перелёт</span>
+          </div>
+        </div>
+
+        <div class="destinations-grid" id="destinations-grid"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Installments Banner
+         ==================================================================== -->
+    <section id="installments" class="section-tight">
+      <div class="container">
+        <div class="installments-banner reveal">
+          <div>
+            <span class="installments-kicker">Удобная оплата туров</span>
+            <h2>Отдыхайте сейчас — оплачивайте в рассрочку без лишней нагрузки на бюджет</h2>
+            <p>
+              Оформляем туры в рассрочку через <strong>Kaspi Bank на 12 и 24 месяца</strong>, а также через <strong>Halyk Bank</strong>. Подходит для бронирования ранних и горящих туров онлайн или в офисе в Шымкенте.
+            </p>
+            <div class="banks-row">
+              <span class="bank-pill"><span class="bank-dot kaspi"></span>Kaspi Bank • 12 и 24 мес.</span>
+              <span class="bank-pill"><span class="bank-dot halyk"></span>Halyk Bank • Рассрочка</span>
+            </div>
+          </div>
+
+          <div class="installments-cta-wrap">
+            <button type="button" class="btn btn-primary" id="installments-apply-btn">
+              Рассчитать тур в рассрочку
+            </button>
+            <span class="installments-cta-note">Опция сразу включится в форме заявки</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         Why Lara Travel
+         ==================================================================== -->
+    <section id="why-us" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Почему Lara Travel</span>
+          <h2 class="section-title">Понятный подбор, проверенные туроператоры и живое сопровождение</h2>
+          <p class="section-subtitle">
+            Работаем прозрачно: вы видите реальные варианты по рынку Казахстана и всегда знаете, к кому обратиться до и во время поездки.
+          </p>
+        </div>
+
+        <div class="why-grid">
+          <article class="why-card reveal">
+            <div class="why-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 3v18h18"></path>
+                <path d="m19 9-5 5-4-4-3 3"></path>
+              </svg>
+            </div>
+            <h3>Все туроператоры РК в одном месте</h3>
+            <p>Сравниваем цены по Selfie Travel, Kazunion, PEGAS Touristik, ANEX Tour, KOMPAS, ABK и другим надёжным операторам Казахстана.</p>
+          </article>
+
+          <article class="why-card reveal">
+            <div class="why-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path>
+              </svg>
+            </div>
+            <h3>Прямые вылеты из Шымкента и Алматы</h3>
+            <p>Подбираем прямые чартерные и регулярные рейсы из CIT и ALA без лишней переплаты, а для экзотики — удобные стыковки.</p>
+          </article>
+
+          <article class="why-card reveal">
+            <div class="why-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+                <path d="M7 8h10M7 12h6M7 16h8"></path>
+              </svg>
+            </div>
+            <h3>Полный цикл в одном агентстве</h3>
+            <p>Пакетные туры, авиабилеты по миру, визовая поддержка (Шенген, США, Азия и др.) и медицинские страховки для всей семьи.</p>
+          </article>
+
+          <article class="why-card reveal">
+            <div class="why-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="2" y="5" width="20" height="14" rx="2"></rect>
+                <line x1="2" y1="10" x2="22" y2="10"></line>
+              </svg>
+            </div>
+            <h3>Рассрочка Kaspi и Halyk Bank</h3>
+            <p>Помогаем оформить удобную рассрочку на 12 и 24 месяца через Kaspi Bank или Halyk Bank без лишней бюрократии.</p>
+          </article>
+
+          <article class="why-card reveal">
+            <div class="why-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+              </svg>
+            </div>
+            <h3>Сопровождение Лауры 24/7</h3>
+            <p>Менеджер Лаура на связи от первого расчёта и регистрации на рейс до заселения в отель и вашего возвращения домой.</p>
+          </article>
+
+          <article class="why-card reveal">
+            <div class="why-icon" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                <circle cx="12" cy="10" r="3"></circle>
+              </svg>
+            </div>
+            <h3>Реальный офис в центре Шымкента</h3>
+            <p>Приходите лично обсудить отдых в БЦ Altura (пр. Тауке хана 92, 1 этаж, офис 105) или оформляйте тур полностью онлайн.</p>
+          </article>
+        </div>
+
+        <div class="operators-strip reveal" id="operators-strip"></div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         2GIS & Contacts Section
+         ==================================================================== -->
+    <section id="contacts" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-eyebrow">Контакты и отзывы</span>
+          <h2 class="section-title">Ждём вас в офисе в Шымкенте и онлайн в WhatsApp</h2>
+          <p class="section-subtitle">
+            Прозрачная работа, реальные отзывы туристов в 2GIS и удобное расположение в бизнес-центре Altura.
+          </p>
+        </div>
+
+        <div class="contacts-grid">
+          <div class="contact-card reveal">
+            <h3 style="margin: 0; font-size: 22px; font-weight: 800;">Офис Lara Travel</h3>
+
+            <div class="contact-list">
+              <div class="contact-row">
+                <div class="contact-row-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                    <circle cx="12" cy="10" r="3"></circle>
+                  </svg>
+                </div>
+                <div>
+                  <div class="contact-row-label">Адрес офиса</div>
+                  <div class="contact-row-value">г. Шымкент, проспект Тауке хана 92, БЦ Altura, 1 этаж, офис 105</div>
+                </div>
+              </div>
+
+              <div class="contact-row">
+                <div class="contact-row-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                  </svg>
+                </div>
+                <div>
+                  <div class="contact-row-label">Телефон / WhatsApp (Лаура)</div>
+                  <div class="contact-row-value">
+                    <a href="tel:+77755414448">+7 775 541 44 48</a>
+                    <span style="color: var(--text-muted); font-weight: 500;"> (8 775 541 44 48)</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="contact-row">
+                <div class="contact-row-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                    <polyline points="22,6 12,13 2,6"></polyline>
+                  </svg>
+                </div>
+                <div>
+                  <div class="contact-row-label">Электронная почта</div>
+                  <div class="contact-row-value">
+                    <a href="mailto:Laratravel@mail.ru">Laratravel@mail.ru</a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="contact-row">
+                <div class="contact-row-icon" aria-hidden="true">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <polyline points="12 6 12 12 16 14"></polyline>
+                  </svg>
+                </div>
+                <div>
+                  <div class="contact-row-label">График работы (по данным 2GIS)</div>
+                  <div class="contact-row-value">Пн–Сб: 10:00–19:00 (перерыв 13:00–14:00)</div>
+                  <div style="font-size: 13px; color: var(--text-muted);">Воскресенье — выходной • Онлайн-заявки принимаем ежедневно</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="twogis-card reveal">
+            <div class="twogis-header">
+              <h3 style="margin: 0; font-size: 22px; font-weight: 800;">Lara Travel в 2GIS</h3>
+              <span class="twogis-badge">Проверено в 2GIS</span>
+            </div>
+
+            <div class="twogis-rating-box">
+              <div class="twogis-score">5.0</div>
+              <div>
+                <div class="twogis-stars" aria-label="Рейтинг 5 из 5">★★★★★</div>
+                <div class="twogis-reviews-meta"><strong>94 оценки</strong> • <strong>90 отзывов</strong> на 2GIS</div>
+              </div>
+            </div>
+
+            <blockquote class="twogis-quote">
+              «Лаура отзывчивый доброжелательный менеджер, всегда находится на связи, неоднократно ездили отдыхать с ней. Благодарю!»
+              <footer>— Aygul Esengeldieva, подтверждённый отзыв в 2GIS (28 января 2026)</footer>
+            </blockquote>
+
+            <div class="twogis-actions">
+              <a
+                href="https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-primary"
+              >
+                Смотреть отзывы и маршрут в 2GIS
+              </a>
+              <a
+                href="https://wa.me/77755414448?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%9B%D0%B0%D1%83%D1%80%D0%B0!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D1%80%D0%BE%D0%BA%D0%BE%D0%BD%D1%81%D1%83%D0%BB%D1%8C%D1%82%D0%B8%D1%80%D0%BE%D0%B2%D0%B0%D1%82%D1%8C%D1%81%D1%8F%20%D0%BF%D0%BE%20%D1%82%D1%83%D1%80%D1%83."
+                target="_blank"
+                rel="noopener noreferrer"
+                class="btn btn-secondary"
+              >
+                Написать в WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       Footer
+       ====================================================================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a href="#top" class="brand-link">
+        <span class="brand-logo-wrap" data-logo-slot>
+          <svg
+            class="brand-logo-svg"
+            data-logo-fallback
+            viewBox="0 0 120 120"
+            role="img"
+            aria-label="Логотип Lara Travel"
+          >
+            <defs>
+              <linearGradient id="laraRingFooter" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F7941D" />
+                <stop offset="50%" stop-color="#F9B233" />
+                <stop offset="100%" stop-color="#00A8B5" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="56" fill="#FFFFFF" />
+            <circle cx="60" cy="60" r="53" fill="none" stroke="url(#laraRingFooter)" stroke-width="6" />
+            <g fill="#00A8B5" opacity="0.92">
+              <path d="M84 74 C83 62, 85 52, 89 43 L91 44 C88 53, 86 63, 87 74 Z" />
+              <path d="M89 44 C81 36, 73 36, 68 41 C75 40, 82 41, 88 45 Z" />
+              <path d="M90 43 C87 33, 94 27, 102 29 C96 31, 92 36, 91 43 Z" />
+              <path d="M90 44 C98 38, 105 40, 108 46 C102 43, 96 43, 90 46 Z" />
+              <path d="M88 45 C82 44, 76 47, 74 52 C79 49, 84 48, 89 47 Z" />
+            </g>
+            <text
+              x="54"
+              y="66"
+              text-anchor="middle"
+              fill="#F7941D"
+              font-family="'Pacifico', 'Brush Script MT', cursive"
+              font-size="31"
+            >Lara</text>
+            <text
+              x="60"
+              y="87"
+              text-anchor="middle"
+              fill="#0B3B52"
+              font-family="'Manrope', sans-serif"
+              font-size="9.5"
+              font-weight="800"
+              letter-spacing="1.6"
+            >- TRAVEL -</text>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Lara Travel</span>
+          <span class="brand-meta">пр. Тауке хана 92, БЦ Altura, оф. 105</span>
+        </span>
+      </a>
+
+      <div class="footer-links">
+        <a href="#inquiry">Подобрать тур</a>
+        <a href="#destinations">Направления</a>
+        <a href="#installments">Рассрочка</a>
+        <a href="#contacts">Контакты</a>
+        <a href="tel:+77755414448">+7 775 541 44 48</a>
+        <a href="mailto:Laratravel@mail.ru">Laratravel@mail.ru</a>
+      </div>
+
+      <div class="footer-copy">
+        <span>© 2026 Турагентство Lara Travel, г. Шымкент. Все права защищены.</span>
+        <span>Менеджер: Лаура • WhatsApp: +7 775 541 44 48</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp Quick-Chat Button -->
+  <a
+    href="https://wa.me/77755414448?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%9B%D0%B0%D1%83%D1%80%D0%B0!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D1%82%D1%83%D1%80."
+    target="_blank"
+    rel="noopener noreferrer"
+    class="floating-wa"
+    aria-label="Написать Лауре в WhatsApp"
+  >
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.91c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.88 11.88 0 0 0 5.73 1.46h.01c6.57 0 11.92-5.34 11.92-11.91 0-3.18-1.24-6.17-3.47-8.41Zm-8.46 18.3h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.52-5.23c0-5.46 4.45-9.9 9.93-9.9 2.65 0 5.14 1.03 7.01 2.91a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.86-9.91 9.86Zm5.44-7.42c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.08-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
+    </svg>
+    <span>Написать Лауре</span>
+  </a>
+
+  <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <!-- Data & Application Scripts -->
+  <script src="data/catalog.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,770 @@
+/**
+ * Lara Travel — Data-Driven Tour & Direction Catalog
+ *
+ * How to maintain this file:
+ * - Update departure cities, Kazakhstan tour operators, seasons, flight types,
+ *   or active departure windows directly here — no HTML or CSS changes needed.
+ * - To temporarily hide a seasonal departure window without deleting it,
+ *   set `active: false` on that item in `departures`.
+ * - Each destination automatically populates both the Direction Explorer
+ *   and the Inquiry Builder's country/resort selectors.
+ */
+
+window.LARA_CATALOG = {
+  agency: {
+    name: "Lara Travel",
+    manager: "Лаура",
+    city: "Шымкент",
+    whatsappNumber: "77755414448",
+    phoneDisplay: "+7 775 541 44 48",
+    phoneAlt: "8 775 541 44 48",
+    email: "Laratravel@mail.ru",
+    address: "г. Шымкент, проспект Тауке хана 92, БЦ Altura, 1 этаж, офис 105",
+    twoGisUrl: "https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16",
+    // Drop your logo file at docs/assets/logo.jpg and set customLogoPath: "assets/logo.jpg"
+    customLogoPath: ""
+  },
+
+  departureCities: [
+    {
+      id: "CIT",
+      name: "Шымкент (CIT)",
+      shortName: "Шымкент",
+      iata: "CIT"
+    },
+    {
+      id: "ALA",
+      name: "Алматы (ALA)",
+      shortName: "Алматы",
+      iata: "ALA"
+    }
+  ],
+
+  tourOperators: [
+    "Selfie Travel",
+    "Kazunion",
+    "PEGAS Touristik",
+    "ANEX Tour",
+    "KOMPAS",
+    "ABK",
+    "Другие туроператоры РК"
+  ],
+
+  seasons: [
+    {
+      id: "winter-2026-2027",
+      label: "Зимний сезон 2026–2027",
+      shortLabel: "Зима 2026–2027"
+    },
+    {
+      id: "summer-2027",
+      label: "Летний сезон 2027",
+      shortLabel: "Лето 2027"
+    },
+    {
+      id: "year-round",
+      label: "Круглогодичные направления",
+      shortLabel: "Круглый год"
+    }
+  ],
+
+  flightTypes: [
+    {
+      id: "direct-charter",
+      label: "Прямой чартер",
+      shortLabel: "Прямой чартер",
+      badgeClass: "badge-charter"
+    },
+    {
+      id: "direct-regular",
+      label: "Прямой регулярный",
+      shortLabel: "Прямой регулярный",
+      badgeClass: "badge-regular"
+    },
+    {
+      id: "connecting",
+      label: "Стыковочный перелёт",
+      shortLabel: "Стыковочный",
+      badgeClass: "badge-connecting"
+    }
+  ],
+
+  destinations: [
+    {
+      id: "turkey",
+      country: "Турция",
+      region: "Средиземное и Эгейское море",
+      resorts: ["Анталья", "Кемер", "Бодрум", "Белек", "Аланья"],
+      visaInfo: "Без визы до 90 дней для граждан РК",
+      summary: "Семейные отели с концепцией All Inclusive и Ultra All Inclusive, пляжный отдых и шопинг.",
+      departures: [
+        {
+          id: "tr-cit-summer-charter",
+          active: true,
+          city: "CIT",
+          resorts: ["Анталья", "Кемер", "Белек", "Аланья"],
+          season: "summer-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
+          windowLabel: "Май – Октябрь 2027",
+          nightsHint: "6–14 ночей",
+          note: "Сезонная чартерная программа из Шымкента"
+        },
+        {
+          id: "tr-ala-summer-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Анталья", "Кемер", "Бодрум", "Белек", "Аланья"],
+          season: "summer-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
+          windowLabel: "Апрель – Октябрь 2027",
+          nightsHint: "6–14 ночей",
+          note: "Ежедневные и частые вылеты в Анталью и Бодрум"
+        },
+        {
+          id: "tr-ala-year-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Анталья", "Белек"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "5–14 ночей",
+          note: "Регулярные рейсы на межсезонье, SPA и гольф-отели"
+        }
+      ]
+    },
+    {
+      id: "egypt",
+      country: "Египет",
+      region: "Красное море",
+      resorts: ["Шарм-эль-Шейх", "Хургада"],
+      visaInfo: "Синайский штамп бесплатно в Шарме / виза по прилёту",
+      summary: "Тёплое Красное море, коралловые рифы и выгодный формат «Всё включено» круглый год.",
+      departures: [
+        {
+          id: "eg-cit-winter-charter",
+          active: true,
+          city: "CIT",
+          resorts: ["Шарм-эль-Шейх"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "ANEX Tour", "KOMPAS"],
+          windowLabel: "Октябрь 2026 – Май 2027",
+          nightsHint: "6–14 ночей",
+          note: "Прямые чартеры из Шымкента на Красное море"
+        },
+        {
+          id: "eg-cit-year-charter",
+          active: true,
+          city: "CIT",
+          resorts: ["Шарм-эль-Шейх"],
+          season: "year-round",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS"],
+          windowLabel: "Круглый год",
+          nightsHint: "6–12 ночей",
+          note: "Популярное направление с регулярными блоками мест"
+        },
+        {
+          id: "eg-ala-winter-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Шарм-эль-Шейх", "Хургада"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
+          windowLabel: "Октябрь 2026 – Май 2027",
+          nightsHint: "6–14 ночей",
+          note: "Большой выбор отелей в Шарм-эль-Шейхе и Хургаде"
+        },
+        {
+          id: "eg-ala-summer-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Шарм-эль-Шейх", "Хургада"],
+          season: "summer-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "ANEX Tour", "KOMPAS"],
+          windowLabel: "Май – Октябрь 2027",
+          nightsHint: "6–14 ночей",
+          note: "Летние чартерные вылеты из Алматы"
+        }
+      ]
+    },
+    {
+      id: "uae",
+      country: "ОАЭ",
+      region: "Персидский залив",
+      resorts: ["Дубай", "Абу-Даби", "Шарджа", "Рас-эль-Хайма"],
+      visaInfo: "Без визы до 30 дней для граждан РК",
+      summary: "Пляжные и городские отели высокого уровня, парки развлечений, шопинг и премиальный сервис.",
+      departures: [
+        {
+          id: "ae-cit-year-regular",
+          active: true,
+          city: "CIT",
+          resorts: ["Дубай", "Шарджа", "Абу-Даби", "Рас-эль-Хайма"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "ANEX Tour", "ABK"],
+          windowLabel: "Круглый год",
+          nightsHint: "4–12 ночей",
+          note: "Прямые регулярные рейсы из Шымкента"
+        },
+        {
+          id: "ae-cit-winter-charter",
+          active: true,
+          city: "CIT",
+          resorts: ["Дубай", "Рас-эль-Хайма"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "6–10 ночей",
+          note: "Высокий пляжный сезон, комфортная температура"
+        },
+        {
+          id: "ae-ala-year-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Дубай", "Абу-Даби", "Шарджа", "Рас-эль-Хайма"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
+          windowLabel: "Круглый год (ежедневно)",
+          nightsHint: "4–14 ночей",
+          note: "Ежедневные прямые вылеты в Дубай, Абу-Даби и Шарджу"
+        }
+      ]
+    },
+    {
+      id: "thailand",
+      country: "Таиланд",
+      region: "Юго-Восточная Азия",
+      resorts: ["Пхукет", "Паттайя"],
+      visaInfo: "Без визы до 30 дней для граждан РК",
+      summary: "Тропические пляжи Андаманского моря, экскурсии по островам, экзотические фрукты и SPA.",
+      departures: [
+        {
+          id: "th-ala-winter-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Пхукет", "Паттайя"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "7–14 ночей",
+          note: "Прямые зимние чартеры на Пхукет и в Бангкок / Паттайю"
+        },
+        {
+          id: "th-ala-winter-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Пхукет"],
+          season: "winter-2026-2027",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "7–14 ночей",
+          note: "Прямые регулярные рейсы на Пхукет"
+        },
+        {
+          id: "th-cit-winter-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Пхукет", "Паттайя"],
+          season: "winter-2026-2027",
+          flightType: "connecting",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "ANEX Tour"],
+          windowLabel: "Ноябрь 2026 – Апрель 2027",
+          nightsHint: "8–14 ночей",
+          note: "Удобная стыковка через Алматы или Дубай"
+        }
+      ]
+    },
+    {
+      id: "vietnam",
+      country: "Вьетнам",
+      region: "Юго-Восточная Азия",
+      resorts: ["Нячанг", "Фукуок"],
+      visaInfo: "Без визы до 30 дней для граждан РК",
+      summary: "Белоснежные пляжи Фукуока, семейные парки VinWonders, свежие морепродукты и доступные цены.",
+      departures: [
+        {
+          id: "vn-cit-winter-charter",
+          active: true,
+          city: "CIT",
+          resorts: ["Фукуок", "Нячанг"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "ANEX Tour"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "7–14 ночей",
+          note: "Прямые зимние чартерные вылеты из Шымкента"
+        },
+        {
+          id: "vn-ala-winter-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Фукуок", "Нячанг"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
+          windowLabel: "Октябрь 2026 – Май 2027",
+          nightsHint: "7–14 ночей",
+          note: "Широкая полетная программа на Фукуок и в Нячанг"
+        },
+        {
+          id: "vn-ala-summer-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Нячанг"],
+          season: "summer-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS"],
+          windowLabel: "Май – Сентябрь 2027",
+          nightsHint: "7–12 ночей",
+          note: "Отличный летний пляжный сезон в Нячанге"
+        }
+      ]
+    },
+    {
+      id: "china",
+      country: "Китай",
+      region: "Остров Хайнань",
+      resorts: ["Хайнань", "Санья"],
+      visaInfo: "Без визы до 30 дней для граждан РК",
+      summary: "Тропический остров Хайнань, термальные источники, клиники традиционной медицины и чистые бухты.",
+      departures: [
+        {
+          id: "cn-ala-year-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Хайнань", "Санья"],
+          season: "year-round",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "ANEX Tour", "ABK"],
+          windowLabel: "Круглый год",
+          nightsHint: "6–14 ночей",
+          note: "Прямые чартеры из Алматы в Санью"
+        },
+        {
+          id: "cn-ala-winter-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Санья", "Хайнань"],
+          season: "winter-2026-2027",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "7–14 ночей",
+          note: "Комфортные регулярные рейсы на тропический юг"
+        },
+        {
+          id: "cn-cit-winter-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Хайнань", "Санья"],
+          season: "winter-2026-2027",
+          flightType: "connecting",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS"],
+          windowLabel: "Ноябрь 2026 – Апрель 2027",
+          nightsHint: "7–14 ночей",
+          note: "Перелёт с удобной стыковкой через Алматы"
+        }
+      ]
+    },
+    {
+      id: "india",
+      country: "Индия",
+      region: "Аравийское море",
+      resorts: ["Гоа"],
+      visaInfo: "Электронная виза (e-Visa) — поможем оформить",
+      summary: "Широкие песчаные пляжи Южного и Северного Гоа, аюрведа, закаты и расслабленная атмосфера.",
+      departures: [
+        {
+          id: "in-ala-winter-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Гоа"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "KOMPAS"],
+          windowLabel: "Ноябрь 2026 – Март 2027",
+          nightsHint: "7–14 ночей",
+          note: "Сезонные прямые чартеры из Алматы"
+        },
+        {
+          id: "in-cit-winter-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Гоа"],
+          season: "winter-2026-2027",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Ноябрь 2026 – Март 2027",
+          nightsHint: "8–14 ночей",
+          note: "Стыковочные рейсы через Дели, Шарджу или Алматы"
+        }
+      ]
+    },
+    {
+      id: "maldives",
+      country: "Мальдивы",
+      region: "Индийский океан",
+      resorts: ["Мале / атоллы"],
+      visaInfo: "Бесплатная виза по прилёту до 30 дней",
+      summary: "Острова-резорты с виллами над водой, бирюзовые лагуны и приватный отдых высокого класса.",
+      departures: [
+        {
+          id: "mv-ala-winter-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Мале / атоллы"],
+          season: "winter-2026-2027",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "ANEX Tour", "ABK"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "6–12 ночей",
+          note: "Прямые сезонные рейсы Алматы – Мале"
+        },
+        {
+          id: "mv-ala-year-connecting",
+          active: true,
+          city: "ALA",
+          resorts: ["Мале / атоллы"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "6–14 ночей",
+          note: "Ежедневные стыковки через Дубай, Доху и Абу-Даби"
+        },
+        {
+          id: "mv-cit-year-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Мале / атоллы"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "ABK"],
+          windowLabel: "Круглый год",
+          nightsHint: "7–14 ночей",
+          note: "Подбор удобной стыковки из Шымкента с трансфером на резорт"
+        }
+      ]
+    },
+    {
+      id: "sri-lanka",
+      country: "Шри-Ланка",
+      region: "Индийский океан",
+      resorts: ["Бентота", "Унаватуна", "Хиккадува"],
+      visaInfo: "Электронное разрешение ETA / по прилёту",
+      summary: "Океанские пляжи, чайные плантации, сафари со слонами и насыщенные экскурсионные туры.",
+      departures: [
+        {
+          id: "lk-ala-winter-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Бентота", "Унаватуна", "Хиккадува"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "ANEX Tour"],
+          windowLabel: "Ноябрь 2026 – Апрель 2027",
+          nightsHint: "7–14 ночей",
+          note: "Прямой зимний чартер на юго-западное побережье"
+        },
+        {
+          id: "lk-cit-winter-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Бентота", "Унаватуна", "Хиккадува"],
+          season: "winter-2026-2027",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel"],
+          windowLabel: "Ноябрь 2026 – Апрель 2027",
+          nightsHint: "8–14 ночей",
+          note: "Стыковочные рейсы через Дубай, Доху или Алматы"
+        }
+      ]
+    },
+    {
+      id: "georgia",
+      country: "Грузия",
+      region: "Кавказ и Чёрное море",
+      resorts: ["Батуми", "Тбилиси"],
+      visaInfo: "Без визы для граждан РК",
+      summary: "Гастрономические путешествия в Тбилиси, летнее море в Батуми, горы Кавказа и гостеприимство.",
+      departures: [
+        {
+          id: "ge-cit-summer-regular",
+          active: true,
+          city: "CIT",
+          resorts: ["Батуми", "Тбилиси"],
+          season: "summer-2027",
+          flightType: "direct-regular",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Май – Сентябрь 2027",
+          nightsHint: "5–10 ночей",
+          note: "Прямые летние рейсы на черноморское побережье и в столицу"
+        },
+        {
+          id: "ge-cit-year-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Тбилиси", "Батуми"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "4–10 ночей",
+          note: "Экскурсионные и винные туры в любой сезон"
+        },
+        {
+          id: "ge-ala-summer-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Батуми", "Тбилиси"],
+          season: "summer-2027",
+          flightType: "direct-regular",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "ABK"],
+          windowLabel: "Май – Октябрь 2027",
+          nightsHint: "5–12 ночей",
+          note: "Прямые регулярные рейсы из Алматы"
+        },
+        {
+          id: "ge-ala-year-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Тбилиси"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "4–8 ночей",
+          note: "Уикенд-туры, экскурсии и термы Тбилиси"
+        }
+      ]
+    },
+    {
+      id: "azerbaijan",
+      country: "Азербайджан",
+      region: "Каспийское море",
+      resorts: ["Баку"],
+      visaInfo: "Без визы до 90 дней для граждан РК",
+      summary: "Старый город Ичери-Шехер, набережная Каспия, современная архитектура, санатории и кухня.",
+      departures: [
+        {
+          id: "az-cit-year-regular",
+          active: true,
+          city: "CIT",
+          resorts: ["Баку"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "3–8 ночей",
+          note: "Удобные прямые рейсы из Шымкента для короткого отдыха"
+        },
+        {
+          id: "az-ala-year-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Баку"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "ABK"],
+          windowLabel: "Круглый год",
+          nightsHint: "3–10 ночей",
+          note: "Регулярные вылеты из Алматы, сити-туры и оздоровление"
+        }
+      ]
+    },
+    {
+      id: "qatar",
+      country: "Катар",
+      region: "Персидский залив",
+      resorts: ["Доха"],
+      visaInfo: "Без визы до 30 дней для граждан РК",
+      summary: "Роскошные пляжные отели Дохи, музеи мирового уровня, пустынные сафари и семейные парки.",
+      departures: [
+        {
+          id: "qa-ala-year-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Доха"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS", "ANEX Tour", "ABK"],
+          windowLabel: "Круглый год",
+          nightsHint: "5–10 ночей",
+          note: "Прямые регулярные рейсы Алматы – Доха"
+        },
+        {
+          id: "qa-ala-winter-charter",
+          active: true,
+          city: "ALA",
+          resorts: ["Доха"],
+          season: "winter-2026-2027",
+          flightType: "direct-charter",
+          operators: ["Selfie Travel", "Kazunion", "KOMPAS"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "6–10 ночей",
+          note: "Выгодные пакетные туры на зимний пляжный сезон"
+        },
+        {
+          id: "qa-cit-winter-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Доха"],
+          season: "winter-2026-2027",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel"],
+          windowLabel: "Октябрь 2026 – Апрель 2027",
+          nightsHint: "6–10 ночей",
+          note: "Подбор стыковочных билетов и отелей 4*–5*"
+        }
+      ]
+    },
+    {
+      id: "indonesia",
+      country: "Индонезия",
+      region: "Остров Бали",
+      resorts: ["Бали"],
+      visaInfo: "Виза по прилёту (VOA) / e-VOA",
+      summary: "Виллы в Убуде и пляжи Нуса-Дуа, серфинг, рисовые террасы и авторские маршруты.",
+      departures: [
+        {
+          id: "id-ala-year-connecting",
+          active: true,
+          city: "ALA",
+          resorts: ["Бали"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "ABK", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "9–16 ночей",
+          note: "Оптимальные стыковки через Куала-Лумпур, Доху или Дубай"
+        },
+        {
+          id: "id-cit-year-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Бали"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "10–16 ночей",
+          note: "Полный пакет с перелётом, трансферами и отелями"
+        }
+      ]
+    },
+    {
+      id: "malaysia",
+      country: "Малайзия",
+      region: "Юго-Восточная Азия",
+      resorts: ["Куала-Лумпур", "Лангкави"],
+      visaInfo: "Без визы до 30 дней для граждан РК",
+      summary: "Комбинированные туры: футуристичный Куала-Лумпур и спокойный тропический остров Лангкави.",
+      departures: [
+        {
+          id: "my-ala-year-regular",
+          active: true,
+          city: "ALA",
+          resorts: ["Куала-Лумпур", "Лангкави"],
+          season: "year-round",
+          flightType: "direct-regular",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "ABK"],
+          windowLabel: "Круглый год",
+          nightsHint: "7–14 ночей",
+          note: "Прямые регулярные рейсы Алматы – Куала-Лумпур + перелёт на Лангкави"
+        },
+        {
+          id: "my-cit-year-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Куала-Лумпур", "Лангкави"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "8–14 ночей",
+          note: "Удобные стыковки с вылетом из Шымкента"
+        }
+      ]
+    },
+    {
+      id: "singapore",
+      country: "Сингапур",
+      region: "Юго-Восточная Азия",
+      resorts: ["Сингапур"],
+      visaInfo: "Электронная виза — полное сопровождение",
+      summary: "Город будущего, остров Сентоза, сады у залива и отличная комбинация с Бали или Лангкави.",
+      departures: [
+        {
+          id: "sg-ala-year-connecting",
+          active: true,
+          city: "ALA",
+          resorts: ["Сингапур"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Selfie Travel", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "4–10 ночей",
+          note: "Комби-туры Сингапур + острова или самостоятельный сити-тур"
+        },
+        {
+          id: "sg-cit-year-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Сингапур"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Kazunion", "KOMPAS", "Другие туроператоры РК"],
+          windowLabel: "Круглый год",
+          nightsHint: "5–10 ночей",
+          note: "Перелёт, визовая поддержка и отели в центре города"
+        }
+      ]
+    },
+    {
+      id: "other",
+      country: "Другие направления",
+      region: "Европа и мир",
+      resorts: ["Европа / индивидуальный подбор"],
+      visaInfo: "Оформляем шенген, визы в США, Великобританию и др.",
+      summary: "Италия, Испания, Чехия, Франция, Япония, Южная Корея, круизы и маршруты по вашему запросу.",
+      departures: [
+        {
+          id: "other-cit-year-connecting",
+          active: true,
+          city: "CIT",
+          resorts: ["Европа / индивидуальный подбор"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Другие туроператоры РК", "Kazunion", "KOMPAS"],
+          windowLabel: "Круглый год",
+          nightsHint: "Индивидуально",
+          note: "Индивидуальный расчёт маршрута, авиабилетов, отелей и виз"
+        },
+        {
+          id: "other-ala-year-connecting",
+          active: true,
+          city: "ALA",
+          resorts: ["Европа / индивидуальный подбор"],
+          season: "year-round",
+          flightType: "connecting",
+          operators: ["Другие туроператоры РК", "Kazunion", "KOMPAS", "ABK"],
+          windowLabel: "Круглый год",
+          nightsHint: "Индивидуально",
+          note: "Европа, Азия, Америка и круизы с подбором под даты"
+        }
+      ]
+    }
+  ]
+};
