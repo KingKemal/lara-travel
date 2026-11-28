@@ -31,6 +31,12 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <!-- Living Ambient Resort Light Orbs behind Liquid Glass Panels -->
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="ambient-orb orb-orange"></div>
+    <div class="ambient-orb orb-teal"></div>
+  </div>
+
   <!-- ======================================================================
        1. Floating Liquid Glass Header
        ====================================================================== -->
@@ -88,16 +94,21 @@
       </nav>
 
       <div class="header-right">
-        <button type="button" class="ios-theme-switch tactile" id="theme-toggle" aria-label="Переключить тему">
-          <svg id="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="12" cy="12" r="4"></circle>
-            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-          </svg>
-          <svg id="icon-moon" viewBox="0 0 24 24" style="display: none;" aria-hidden="true">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-          </svg>
-          <span class="ios-theme-label" id="theme-toggle-label">День</span>
-        </button>
+        <div class="ios-segmented theme-segmented" id="theme-segmented" role="group" aria-label="Выбор темы">
+          <button type="button" class="ios-seg-btn is-active" data-set-theme="light" aria-label="Дневная тема">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span class="theme-seg-text">День</span>
+          </button>
+          <button type="button" class="ios-seg-btn" data-set-theme="dark" aria-label="Ночная тема">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="theme-seg-text">Ночь</span>
+          </button>
+        </div>
 
         <a
           href="https://wa.me/77755414448?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%2C%20%D0%9B%D0%B0%D1%83%D1%80%D0%B0!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D0%BE%D0%B4%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D1%82%D1%83%D1%80."
@@ -425,7 +436,10 @@
           <span class="sheet-handle"></span>
         </div>
         <div class="wizard-bar">
-          <span class="wizard-step-label" id="wizard-step-label">Шаг 1 из 5</span>
+          <div class="wizard-step-meta">
+            <span class="wizard-step-label" id="wizard-step-label">Шаг 1 из 5</span>
+            <div class="wizard-step-dots" id="wizard-step-dots" aria-label="Прогресс шагов"></div>
+          </div>
           <button type="button" class="wizard-close" id="wizard-close" aria-label="Закрыть мастер подбора">
             <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
           </button>

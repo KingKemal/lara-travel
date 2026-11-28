@@ -28,6 +28,12 @@
   <link rel="stylesheet" href="admin.css" />
 </head>
 <body>
+  <!-- Living Ambient Resort Light Orbs behind Liquid Glass Panels -->
+  <div class="ambient-orbs" aria-hidden="true">
+    <div class="ambient-orb orb-orange"></div>
+    <div class="ambient-orb orb-teal"></div>
+  </div>
+
   <!-- ======================================================================
        Draft Login Gate
        ====================================================================== -->
@@ -108,20 +114,25 @@
         </a>
 
         <div class="admin-header-actions">
-          <a href="index.html" class="btn btn-glass tactile" style="min-height: 38px; padding: 0 14px; font-size: 13px;">
+          <a href="index.html" class="btn btn-glass tactile admin-top-btn">
             На сайт
           </a>
-          <button type="button" class="ios-theme-switch tactile" id="theme-toggle" aria-label="Переключить тему">
-            <svg id="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-            <svg id="icon-moon" viewBox="0 0 24 24" style="display: none;" aria-hidden="true">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-            <span class="ios-theme-label" id="theme-toggle-label">День</span>
-          </button>
-          <button type="button" class="btn btn-glass tactile" id="admin-logout-btn" style="min-height: 38px; padding: 0 14px; font-size: 13px;">
+          <div class="ios-segmented theme-segmented" id="theme-segmented" role="group" aria-label="Выбор темы">
+            <button type="button" class="ios-seg-btn is-active" data-set-theme="light" aria-label="Дневная тема">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+              </svg>
+              <span class="theme-seg-text">День</span>
+            </button>
+            <button type="button" class="ios-seg-btn" data-set-theme="dark" aria-label="Ночная тема">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+              <span class="theme-seg-text">Ночь</span>
+            </button>
+          </div>
+          <button type="button" class="btn btn-glass tactile admin-top-btn" id="admin-logout-btn">
             Выйти
           </button>
         </div>
@@ -131,17 +142,29 @@
     <main class="container admin-shell">
       <div class="admin-status-bar">
         <div class="admin-title-group">
-          <h1>Управление сайтом</h1>
-          <p id="admin-draft-indicator">Загружены актуальные данные из content.json</p>
+          <div class="admin-title-row">
+            <h1>Управление сайтом</h1>
+            <span class="sync-status-pill is-synced" id="admin-sync-pill" role="status" aria-live="polite">
+              <span class="sync-dot" aria-hidden="true"></span>
+              <span id="admin-sync-pill-text">Синхронизировано с сайтом</span>
+            </span>
+          </div>
+          <p id="admin-draft-indicator">Все изменения совпадают с опубликованным docs/data/content.json</p>
         </div>
-        <button type="button" class="btn btn-primary tactile" id="quick-save-draft-btn">
-          Сохранить черновик и открыть сайт
-        </button>
+
+        <div class="admin-status-actions">
+          <button type="button" class="btn btn-glass tactile" id="quick-go-publish-btn" style="display: none;">
+            К публикации
+          </button>
+          <button type="button" class="btn btn-primary tactile" id="quick-save-draft-btn">
+            Открыть предпросмотр сайта
+          </button>
+        </div>
       </div>
 
-      <!-- 3 Clean Cabinet Tabs -->
+      <!-- 3 Clean Cabinet Tabs (Sliding Apple UISegmentedControl) -->
       <div class="admin-tabs-wrap">
-        <div class="ios-segmented" role="tablist" aria-label="Разделы кабинета">
+        <div class="ios-segmented" id="admin-tabs-segmented" role="tablist" aria-label="Разделы кабинета">
           <button type="button" class="ios-seg-btn is-active" role="tab" aria-selected="true" data-admin-tab="tours">Туры и акции</button>
           <button type="button" class="ios-seg-btn" role="tab" aria-selected="false" data-admin-tab="settings">Данные сайта</button>
           <button type="button" class="ios-seg-btn" role="tab" aria-selected="false" data-admin-tab="publish">Публикация</button>
@@ -170,7 +193,7 @@
       <!-- ==================== TAB 2: SITE SETTINGS ==================== -->
       <section class="admin-tab-panel" data-admin-panel="settings">
         <div class="security-callout">
-          <strong>Режим чернового доступа:</strong> вход <code>admin / admin</code> предназначен только для предварительного тестирования интерфейса. Перед рабочим запуском замените его на защищённую авторизацию.
+          <strong>Режим чернового доступа:</strong> вход <code>admin / admin</code> предназначен только для предварительного тестирования интерфейса. Все правки ниже автоматически сохраняются в локальный черновик для предпросмотра на этом устройстве.
         </div>
 
         <div class="settings-grid">
@@ -199,7 +222,7 @@
               </div>
               <div class="apple-field">
                 <label for="set-whatsappNumber">WhatsApp (только цифры)</label>
-                <input type="text" id="set-whatsappNumber" class="apple-input" />
+                <input type="text" id="set-whatsappNumber" class="apple-input" inputmode="numeric" />
               </div>
             </div>
             <div class="apple-field">
@@ -210,15 +233,13 @@
               <label for="set-address">Адрес офиса</label>
               <input type="text" id="set-address" class="apple-input" />
             </div>
-            <div class="apple-input-grid">
-              <div class="apple-field">
-                <label for="set-hours">График работы</label>
-                <input type="text" id="set-hours" class="apple-input" />
-              </div>
-              <div class="apple-field">
-                <label for="set-hoursNote">Примечание по графику</label>
-                <input type="text" id="set-hoursNote" class="apple-input" />
-              </div>
+            <div class="apple-field">
+              <label for="set-hours">График работы</label>
+              <input type="text" id="set-hours" class="apple-input" />
+            </div>
+            <div class="apple-field">
+              <label for="set-hoursNote">Примечание по графику</label>
+              <input type="text" id="set-hoursNote" class="apple-input" />
             </div>
           </div>
 
@@ -236,14 +257,18 @@
 
           <div class="settings-card glass-card">
             <h2>Карточка 2GIS</h2>
-            <div class="apple-input-grid">
+            <div class="settings-3col-grid">
               <div class="apple-field">
                 <label for="set-twoGisRating">Рейтинг</label>
                 <input type="text" id="set-twoGisRating" class="apple-input" />
               </div>
               <div class="apple-field">
+                <label for="set-twoGisRatingsCount">Кол-во оценок 2GIS</label>
+                <input type="number" id="set-twoGisRatingsCount" class="apple-input" min="0" />
+              </div>
+              <div class="apple-field">
                 <label for="set-twoGisReviewsCount">Кол-во отзывов</label>
-                <input type="number" id="set-twoGisReviewsCount" class="apple-input" />
+                <input type="number" id="set-twoGisReviewsCount" class="apple-input" min="0" />
               </div>
             </div>
             <div class="apple-field">
@@ -253,6 +278,10 @@
             <div class="apple-field">
               <label for="set-twoGisQuote">Текст подтверждённого отзыва</label>
               <textarea id="set-twoGisQuote" class="apple-textarea"></textarea>
+            </div>
+            <div class="apple-field">
+              <label for="set-twoGisQuoteAuthor">Автор и дата отзыва</label>
+              <input type="text" id="set-twoGisQuoteAuthor" class="apple-input" />
             </div>
           </div>
         </div>
@@ -278,11 +307,11 @@
               </div>
             </div>
             <p class="bento-text">
-              Черновик сохраняется в вашем браузере мгновенно — можно сразу проверить, как обновятся «Горящие туры» и подбор в мастере на главной странице.
+              Любое редактирование тура или контактов мгновенно сохраняется в локальный черновик браузера — можно сразу открыть главную страницу и увидеть обновлённые карточки и подбор в мастере.
             </p>
-            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <div class="publish-actions-row">
               <button type="button" class="btn btn-primary tactile" id="pub-save-preview-btn">
-                Сохранить черновик и открыть сайт
+                Открыть предпросмотр сайта
               </button>
               <button type="button" class="btn btn-glass tactile" id="pub-download-btn">
                 Скачать content.json
@@ -302,7 +331,7 @@
               <label for="gh-token-input">GitHub Fine-Grained Token (хранится локально)</label>
               <input type="password" id="gh-token-input" class="apple-input" placeholder="github_pat_..." autocomplete="off" />
             </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+            <div class="publish-actions-row">
               <button type="button" class="btn btn-whatsapp tactile" id="pub-github-btn">
                 Опубликовать для всех (GitHub)
               </button>
@@ -318,11 +347,11 @@
   </div>
 
   <!-- ======================================================================
-       Add / Edit Tour Modal Sheet (Apple Liquid Glass)
+       Add / Edit Tour Modal Sheet (Apple Liquid Glass + Mobile Bottom Sheet)
        ====================================================================== -->
   <div class="wizard-backdrop" id="tour-modal-backdrop" aria-hidden="true">
     <div class="wizard-sheet" id="tour-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="tour-modal-title">
-      <div class="wizard-top">
+      <div class="wizard-top" id="tour-modal-top">
         <div class="sheet-handle-wrap" aria-hidden="true"><span class="sheet-handle"></span></div>
         <div class="wizard-bar">
           <span class="wizard-step-label" id="tour-modal-title">Новый тур / акция</span>
