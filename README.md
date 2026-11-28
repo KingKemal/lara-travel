@@ -1,55 +1,33 @@
 # Lara Travel — Website (Shymkent, Kazakhstan)
 
-Static, high-converting website for **Lara Travel** (Shymkent, BC Altura, Office 105) published via GitHub Pages from `/docs`.
+Production-ready static website for **Lara Travel** (Shymkent, BC Altura, Office 105) published via GitHub Pages from `/docs`.
 
-## Project Structure
+## Features & Architecture
 
 ```text
 LaraTravel/
 ├── README.md
 └── docs/
     ├── .nojekyll
-    ├── index.html              # Unified landing flow: Hero search -> Directions -> Trust/2GIS -> WhatsApp inquiry
-    ├── styles.css              # Day / Night design system & responsive layout
-    ├── app.js                  # Theme toggle, quick search, filters, dynamic child ages & WhatsApp builder
+    ├── index.html          # Unified flow: Hero search -> Directions & Tourvisor -> Trust/2GIS -> 4-tab WhatsApp form + Chat Assistant
+    ├── styles.css          # Day / Night theme, tactile spring buttons, cursor glow sheen & responsive layout
+    ├── app.js              # Theme toggle, magnetic/glow micro-animations, filters, dynamic child ages & interactive Laura chat
     ├── data/
-    │   └── catalog.js          # Standalone catalog config (cities, operators, seasons, flights, visuals, offers)
+    │   └── catalog.js      # Standalone config for cities, KZ operators, seasons, flights, local imagery & optional Tourvisor ID
     └── assets/
-        ├── theme-beach.svg     # Local thematic SVG: beach & sunset resort
-        ├── theme-city.svg      # Local thematic SVG: modern gulf city skyline
-        ├── theme-tropical.svg  # Local thematic SVG: tropical island & lagoon
-        └── theme-mountains.svg # Local thematic SVG: coastal bay & mountains
+        ├── hero-backdrop.jpg
+        ├── cat-beach.jpg
+        ├── cat-city.jpg
+        ├── cat-family.jpg
+        ├── cat-mountains.jpg
+        └── cat-tropical.jpg
 ```
 
-## Updating Directions, Visuals & Operators (`docs/data/catalog.js`)
+## Updating Catalog & Connecting Tourvisor (`docs/data/catalog.js`)
 
-All travel data and card visuals are configured in `docs/data/catalog.js` without editing HTML or CSS:
+All travel data and visuals live in `docs/data/catalog.js`:
 
-- **Departure cities**: edit `departureCities` (`CIT`, `ALA`, or add new cities).
-- **Tour operators**: edit `tourOperators` (`Selfie Travel`, `Kazunion`, `PEGAS Touristik`, `ANEX Tour`, `KOMPAS`, `ABK`, etc.).
-- **Thematic visuals**: each destination maps an `image` path inside `docs/assets/` (defaulting to the local SVG presets, with graceful CSS gradient fallback). To use custom photos, place `.jpg`/`.webp` files in `docs/assets/` and update `image` on the destination or individual departure entry.
-- **Seasonal windows**: each destination's `departures` array controls visible cards.
-  - Set `active: false` to hide a closed seasonal charter without deleting it.
-  - Set `flightType` to `"direct-charter"`, `"direct-regular"`, or `"connecting"`.
-  - Update `windowLabel`, `resorts`, `operators`, `offerHint`, or `nightsHint` at any time.
-
-## Adding Your Custom Logo Image
-
-Until a custom logo file is added, the site displays an inline SVG circular orange-to-teal badge with the `"Lara"` script, palm silhouette, and `"- TRAVEL -"` wordmark.
-
-To use your own logo image:
-
-1. Save your logo file to:
-   ```text
-   docs/assets/logo.jpg
-   ```
-   *(PNG or JPEG also works, e.g., `docs/assets/logo.png`.)*
-2. Open `docs/data/catalog.js` and set:
-   ```js
-   customLogoPath: "assets/logo.jpg"
-   ```
-3. Commit and push to `main` — GitHub Pages updates automatically.
-
-## Optional Tourvisor Widget Embed
-
-An optional commented placeholder block for a future **Tourvisor** search widget is included directly below the inquiry builder in `docs/index.html`.
+- **Tourvisor live search module**: paste your public numeric module ID into `tourvisor.moduleId` (e.g. `"123456"`). When empty, the site uses the built-in interactive catalog filters + direct Tourvisor search launcher with zero broken placeholders.
+- **Departure cities & operators**: edit `departureCities` (`CIT`, `ALA`) and `tourOperators`.
+- **Seasonal windows**: set `active: false` on any departure entry to hide a closed charter without deleting it.
+- **Custom Logo**: drop your circular logo at `docs/assets/logo.jpg` and set `agency.customLogoPath: "assets/logo.jpg"`.

@@ -3,13 +3,14 @@
  *
  * How to maintain this file:
  * - Update departure cities, Kazakhstan tour operators, seasons, flight types,
- *   thematic images, indicative offers, or active departure windows here —
- *   no HTML or CSS changes are needed.
- * - Local visuals live in `docs/assets/` (e.g. `assets/theme-beach.svg`,
- *   `assets/theme-city.svg`, `assets/theme-tropical.svg`, `assets/theme-mountains.svg`).
- *   You can replace any `image` path with your own photo in `docs/assets/`.
- * - To temporarily hide a seasonal departure window without deleting it,
- *   set `active: false` on that item in `departures`.
+ *   local visuals, indicative offers, or active departure windows directly here —
+ *   no HTML or CSS edits required.
+ * - Local images live in `docs/assets/`:
+ *     - hero-backdrop.jpg
+ *     - cat-beach.jpg, cat-city.jpg, cat-tropical.jpg, cat-mountains.jpg, cat-family.jpg
+ * - To connect an official Tourvisor search module later, set `tourvisor.moduleId`
+ *   to your numeric module ID (e.g. "123456") — it will mount automatically.
+ * - To hide a closed seasonal charter without deleting it, set `active: false`.
  */
 
 window.LARA_CATALOG = {
@@ -23,26 +24,45 @@ window.LARA_CATALOG = {
     email: "Laratravel@mail.ru",
     address: "г. Шымкент, проспект Тауке хана 92, БЦ Altura, 1 этаж, офис 105",
     twoGisUrl: "https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16",
-    // Drop your custom logo at docs/assets/logo.jpg and set customLogoPath: "assets/logo.jpg"
+    // Place your circular logo at docs/assets/logo.jpg and set customLogoPath: "assets/logo.jpg"
     customLogoPath: ""
   },
 
-  // Reusable local thematic artwork presets (copyright-safe local SVGs in docs/assets/)
+  tourvisor: {
+    // Optional official Tourvisor module ID from your cabinet (e.g. "998123").
+    // Leave empty to use the native interactive search + direct Tourvisor launcher.
+    moduleId: "",
+    searchUrl: "https://tourvisor.ru/search.php"
+  },
+
   themeVisuals: {
+    hero: {
+      image: "assets/hero-backdrop.jpg",
+      fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #00A8B5 55%, #F7941D 100%)"
+    },
+    family: {
+      image: "assets/cat-family.jpg",
+      fallbackImage: "assets/theme-beach.svg",
+      fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #00A8B5 52%, #F7941D 100%)"
+    },
     beach: {
-      image: "assets/theme-beach.svg",
+      image: "assets/cat-beach.jpg",
+      fallbackImage: "assets/theme-beach.svg",
       fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #00A8B5 55%, #F7941D 100%)"
     },
     city: {
-      image: "assets/theme-city.svg",
+      image: "assets/cat-city.jpg",
+      fallbackImage: "assets/theme-city.svg",
       fallbackGradient: "linear-gradient(135deg, #071E2E 0%, #0E4A63 55%, #F7941D 100%)"
     },
     tropical: {
-      image: "assets/theme-tropical.svg",
+      image: "assets/cat-tropical.jpg",
+      fallbackImage: "assets/theme-tropical.svg",
       fallbackGradient: "linear-gradient(135deg, #008996 0%, #38C6D0 60%, #F9B233 100%)"
     },
     mountains: {
-      image: "assets/theme-mountains.svg",
+      image: "assets/cat-mountains.jpg",
+      fallbackImage: "assets/theme-mountains.svg",
       fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #227A8E 58%, #F7B766 100%)"
     }
   },
@@ -116,12 +136,12 @@ window.LARA_CATALOG = {
       id: "turkey",
       country: "Турция",
       region: "Средиземное и Эгейское море",
-      theme: "beach",
-      image: "assets/theme-beach.svg",
-      imageAlt: "Пляжные курорты Турции",
+      theme: "family",
+      image: "assets/cat-family.jpg",
+      imageAlt: "Семейные отели и пляжные курорты Турции",
       resorts: ["Анталья", "Кемер", "Бодрум", "Белек", "Аланья"],
       visaInfo: "Без визы до 90 дней для граждан РК",
-      offerHint: "Отели 4*–5* AI / UAI • Семейный и премиум-отдых",
+      offerHint: "Семейные отели 4*–5* AI / UAI • Аквапарки и 1-я линия",
       departures: [
         {
           id: "tr-cit-summer-charter",
@@ -166,11 +186,11 @@ window.LARA_CATALOG = {
       country: "Египет",
       region: "Красное море",
       theme: "beach",
-      image: "assets/theme-beach.svg",
+      image: "assets/cat-beach.jpg",
       imageAlt: "Красное море и курорты Египта",
       resorts: ["Шарм-эль-Шейх", "Хургада"],
       visaInfo: "Синайский штамп в Шарме / виза по прилёту",
-      offerHint: "Формат All Inclusive • Рифы и тёплое море",
+      offerHint: "Формат All Inclusive • Рифы и тёплое море круглый год",
       departures: [
         {
           id: "eg-cit-winter-charter",
@@ -227,8 +247,8 @@ window.LARA_CATALOG = {
       country: "ОАЭ",
       region: "Персидский залив",
       theme: "city",
-      image: "assets/theme-city.svg",
-      imageAlt: "Современные курорты ОАЭ и Дубай",
+      image: "assets/cat-city.jpg",
+      imageAlt: "Современные курорты ОАЭ, Дубай и Абу-Даби",
       resorts: ["Дубай", "Абу-Даби", "Шарджа", "Рас-эль-Хайма"],
       visaInfo: "Без визы до 30 дней для граждан РК",
       offerHint: "Городские и пляжные отели 4*–5* • BB / HB / AI",
@@ -276,8 +296,8 @@ window.LARA_CATALOG = {
       country: "Таиланд",
       region: "Юго-Восточная Азия",
       theme: "tropical",
-      image: "assets/theme-tropical.svg",
-      imageAlt: "Тропические острова Таиланда",
+      image: "assets/cat-tropical.jpg",
+      imageAlt: "Тропические острова Таиланда, Пхукет и Паттайя",
       resorts: ["Пхукет", "Паттайя"],
       visaInfo: "Без визы до 30 дней для граждан РК",
       offerHint: "Тропические пляжи • Отели 3*–5* BB / HB",
@@ -325,8 +345,8 @@ window.LARA_CATALOG = {
       country: "Вьетнам",
       region: "Юго-Восточная Азия",
       theme: "tropical",
-      image: "assets/theme-tropical.svg",
-      imageAlt: "Тропическое побережье Вьетнама",
+      image: "assets/cat-tropical.jpg",
+      imageAlt: "Тропическое побережье Вьетнама, Фукуок и Нячанг",
       resorts: ["Нячанг", "Фукуок"],
       visaInfo: "Без визы до 30 дней для граждан РК",
       offerHint: "Пляжи Фукуока и Нячанга • Парки VinWonders",
@@ -374,11 +394,11 @@ window.LARA_CATALOG = {
       country: "Китай",
       region: "Остров Хайнань",
       theme: "tropical",
-      image: "assets/theme-tropical.svg",
-      imageAlt: "Тропический остров Хайнань и Санья",
+      image: "assets/cat-tropical.jpg",
+      imageAlt: "Тропический остров Хайнань и бухты Саньи",
       resorts: ["Хайнань", "Санья"],
       visaInfo: "Без визы до 30 дней для граждан РК",
-      offerHint: "Термальные источники, медицина и бухты Саньи",
+      offerHint: "Термальные источники, оздоровление и бухты Саньи",
       departures: [
         {
           id: "cn-ala-year-charter",
@@ -423,7 +443,7 @@ window.LARA_CATALOG = {
       country: "Индия",
       region: "Аравийское море",
       theme: "beach",
-      image: "assets/theme-beach.svg",
+      image: "assets/cat-beach.jpg",
       imageAlt: "Пляжи Гоа и Аравийское море",
       resorts: ["Гоа"],
       visaInfo: "Электронная виза (e-Visa) — поможем оформить",
@@ -460,7 +480,7 @@ window.LARA_CATALOG = {
       country: "Мальдивы",
       region: "Индийский океан",
       theme: "tropical",
-      image: "assets/theme-tropical.svg",
+      image: "assets/cat-tropical.jpg",
       imageAlt: "Острова и виллы над водой на Мальдивах",
       resorts: ["Мале / атоллы"],
       visaInfo: "Бесплатная виза по прилёту до 30 дней",
@@ -509,7 +529,7 @@ window.LARA_CATALOG = {
       country: "Шри-Ланка",
       region: "Индийский океан",
       theme: "tropical",
-      image: "assets/theme-tropical.svg",
+      image: "assets/cat-tropical.jpg",
       imageAlt: "Побережье Индийского океана на Шри-Ланке",
       resorts: ["Бентота", "Унаватуна", "Хиккадува"],
       visaInfo: "Электронное разрешение ETA / по прилёту",
@@ -546,7 +566,7 @@ window.LARA_CATALOG = {
       country: "Грузия",
       region: "Кавказ и Чёрное море",
       theme: "mountains",
-      image: "assets/theme-mountains.svg",
+      image: "assets/cat-mountains.jpg",
       imageAlt: "Горы Кавказа и побережье Батуми",
       resorts: ["Батуми", "Тбилиси"],
       visaInfo: "Без визы для граждан РК",
@@ -607,7 +627,7 @@ window.LARA_CATALOG = {
       country: "Азербайджан",
       region: "Каспийское море",
       theme: "city",
-      image: "assets/theme-city.svg",
+      image: "assets/cat-city.jpg",
       imageAlt: "Набережная Каспия и архитектура Баку",
       resorts: ["Баку"],
       visaInfo: "Без визы до 90 дней для граждан РК",
@@ -644,7 +664,7 @@ window.LARA_CATALOG = {
       country: "Катар",
       region: "Персидский залив",
       theme: "city",
-      image: "assets/theme-city.svg",
+      image: "assets/cat-city.jpg",
       imageAlt: "Современная Доха и побережье Катара",
       resorts: ["Доха"],
       visaInfo: "Без визы до 30 дней для граждан РК",
@@ -693,7 +713,7 @@ window.LARA_CATALOG = {
       country: "Индонезия",
       region: "Остров Бали",
       theme: "tropical",
-      image: "assets/theme-tropical.svg",
+      image: "assets/cat-tropical.jpg",
       imageAlt: "Тропический остров Бали",
       resorts: ["Бали"],
       visaInfo: "Виза по прилёту (VOA) / e-VOA",
@@ -730,7 +750,7 @@ window.LARA_CATALOG = {
       country: "Малайзия",
       region: "Юго-Восточная Азия",
       theme: "tropical",
-      image: "assets/theme-tropical.svg",
+      image: "assets/cat-tropical.jpg",
       imageAlt: "Остров Лангкави и Малайзия",
       resorts: ["Куала-Лумпур", "Лангкави"],
       visaInfo: "Без визы до 30 дней для граждан РК",
@@ -767,7 +787,7 @@ window.LARA_CATALOG = {
       country: "Сингапур",
       region: "Юго-Восточная Азия",
       theme: "city",
-      image: "assets/theme-city.svg",
+      image: "assets/cat-city.jpg",
       imageAlt: "Современный Сингапур и бухта Марина-Бэй",
       resorts: ["Сингапур"],
       visaInfo: "Электронная виза — полное сопровождение",
@@ -804,7 +824,7 @@ window.LARA_CATALOG = {
       country: "Другие направления",
       region: "Европа и мир",
       theme: "mountains",
-      image: "assets/theme-mountains.svg",
+      image: "assets/cat-mountains.jpg",
       imageAlt: "Индивидуальные маршруты по Европе и миру",
       resorts: ["Европа / индивидуальный подбор"],
       visaInfo: "Оформляем шенген, визы в США, Великобританию и др.",
