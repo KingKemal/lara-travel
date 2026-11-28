@@ -1456,6 +1456,8 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .wizard-bar {
@@ -1463,12 +1465,14 @@ button {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  min-width: 0;
 }
 
 .wizard-step-meta {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
 }
 
 .wizard-step-label {
@@ -1556,6 +1560,8 @@ button {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .wizard-chips:empty {
@@ -1569,7 +1575,13 @@ button {
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
   border: 1px solid var(--border-subtle);
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
   transition: transform 180ms var(--ease-spring), border-color 180ms;
 }
 
@@ -2122,12 +2134,16 @@ button {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .apple-field {
   display: flex;
   flex-direction: column;
   gap: 5px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .apple-field.full {
@@ -2143,6 +2159,8 @@ button {
 .apple-input,
 .apple-textarea {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 46px;
   padding: 11px 14px;
   border-radius: 13px;
@@ -2186,6 +2204,8 @@ button {
   display: flex;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .summary-box-title {
@@ -2198,8 +2218,11 @@ button {
 
 .summary-pre {
   margin: 0;
+  min-width: 0;
+  max-width: 100%;
   white-space: pre-wrap;
   word-break: break-word;
+  overflow-wrap: anywhere;
   font-family: inherit;
   font-size: 13.5px;
   line-height: 1.5;
@@ -2216,6 +2239,8 @@ button {
   justify-content: space-between;
   gap: 10px;
   background: var(--bg-glass-strong);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .wizard-footer-right {
@@ -2223,6 +2248,23 @@ button {
   align-items: center;
   gap: 8px;
   margin-left: auto;
+  min-width: 0;
+}
+
+.wizard-footer-secondary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.wizard-footer.is-final #wiz-copy {
+  margin-left: auto;
+}
+
+.wizard-footer-primary {
+  flex-shrink: 0;
 }
 
 /* Toast Notification */
@@ -2411,15 +2453,33 @@ button {
   }
 
   .wizard-chips {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 2px;
+    flex-wrap: wrap;
+    overflow: visible;
+    max-width: 100%;
+    min-width: 0;
+    gap: 6px;
+    padding-bottom: 0;
   }
 
-  .wizard-chips::-webkit-scrollbar { display: none; }
-  .summary-chip { flex-shrink: 0; }
-  .wizard-body { padding: 14px 14px 22px; }
+  .summary-chip {
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+  }
+
+  .wizard-body {
+    padding: 14px 14px 22px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .step-stage,
+  .group-block {
+    min-width: 0;
+    max-width: 100%;
+  }
+
   .step-question { font-size: 19px; }
 
   .choice-pill { min-height: 44px; }
@@ -2441,10 +2501,53 @@ button {
     gap: 8px;
   }
 
-  .wizard-footer .btn { min-height: 46px; padding: 0 16px; }
-  .wizard-footer-right { flex: 1; justify-content: flex-end; flex-wrap: wrap; }
-  .wizard-footer-right .btn-whatsapp,
-  .wizard-footer-right .btn-primary { flex: 1; min-width: 140px; }
+  .wizard-footer .btn {
+    min-height: 46px;
+    padding: 0 14px;
+    min-width: 0;
+  }
+
+  .wizard-footer-right {
+    flex: 1;
+    margin-left: 0;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .wizard-footer:not(.is-final) .wizard-footer-right .btn-primary {
+    width: 100%;
+  }
+
+  .wizard-footer.is-final {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .wizard-footer.is-final .wizard-footer-primary {
+    order: -1;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+  }
+
+  .wizard-footer.is-final .wizard-footer-secondary {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .wizard-footer.is-final .wizard-footer-secondary .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    font-size: 13.5px;
+    white-space: nowrap;
+  }
 
   .floating-launcher {
     right: 12px;
@@ -2457,6 +2560,12 @@ button {
 
 @media (max-width: 380px) {
   .wizard-body { padding: 12px 10px 20px; }
+  .wizard-top { padding: 2px 10px 10px; }
+  .wizard-footer { padding: 10px 10px calc(14px + env(safe-area-inset-bottom)); }
+  .wizard-footer.is-final .wizard-footer-secondary .btn {
+    font-size: 13px;
+    padding: 0 8px;
+  }
   .apple-cal { padding: 8px 4px; }
   .cal-day { width: 42px; height: 44px; font-size: 13.5px; }
   .ios-seg-btn { font-size: 11.5px; padding: 0 4px; }

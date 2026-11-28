@@ -1738,19 +1738,22 @@
 
     const footer = $("#wizard-footer");
     const isFinal = step === total;
-    footer.innerHTML = `
-      ${step > 1 ? `<button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>` : `<span></span>`}
-      <div class="wizard-footer-right">
-        ${
-          isFinal
-            ? `
-              <button type="button" class="btn btn-glass tactile" id="wiz-copy">Скопировать заявку</button>
-              <button type="button" class="btn btn-whatsapp tactile" id="wiz-submit-wa">Отправить Лауре в WhatsApp</button>
-            `
-            : `<button type="button" class="btn btn-primary tactile" id="wiz-next">Далее</button>`
-        }
-      </div>
-    `;
+    footer.classList.toggle("is-final", isFinal);
+    footer.classList.toggle("has-prev", step > 1);
+    footer.innerHTML = isFinal
+      ? `
+        <div class="wizard-footer-secondary">
+          <button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>
+          <button type="button" class="btn btn-glass tactile" id="wiz-copy">Скопировать заявку</button>
+        </div>
+        <button type="button" class="btn btn-whatsapp tactile wizard-footer-primary" id="wiz-submit-wa">Отправить Лауре в WhatsApp</button>
+      `
+      : `
+        ${step > 1 ? `<button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>` : ""}
+        <div class="wizard-footer-right">
+          <button type="button" class="btn btn-primary tactile" id="wiz-next">Далее</button>
+        </div>
+      `;
 
     bindStepInteractions(body);
     bindFooterInteractions();
