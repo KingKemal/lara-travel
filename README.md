@@ -1,33 +1,23 @@
-# Lara Travel — Website (Shymkent, Kazakhstan)
+# Lara Travel — Apple Liquid Glass Website (Shymkent, Kazakhstan)
 
-Production-ready static website for **Lara Travel** (Shymkent, BC Altura, Office 105) published via GitHub Pages from `/docs`.
+Ultra-clean, clutter-free static website for **Lara Travel** (Shymkent, BC Altura, Office 105) published on GitHub Pages from `/docs`.
 
-## Features & Architecture
+## Architecture
 
-```text
-LaraTravel/
-├── README.md
-└── docs/
-    ├── .nojekyll
-    ├── index.html          # Unified flow: Hero search -> Directions & Tourvisor -> Trust/2GIS -> 4-tab WhatsApp form + Chat Assistant
-    ├── styles.css          # Day / Night theme, tactile spring buttons, cursor glow sheen & responsive layout
-    ├── app.js              # Theme toggle, magnetic/glow micro-animations, filters, dynamic child ages & interactive Laura chat
-    ├── data/
-    │   └── catalog.js      # Standalone config for cities, KZ operators, seasons, flights, local imagery & optional Tourvisor ID
-    └── assets/
-        ├── hero-backdrop.jpg
-        ├── cat-beach.jpg
-        ├── cat-city.jpg
-        ├── cat-family.jpg
-        ├── cat-mountains.jpg
-        └── cat-tropical.jpg
-```
+- **4 Floating Liquid Glass Sections**:
+  1. **Floating Glass Header** (logo, 3 nav links, iOS Day/Night toggle, WhatsApp pill).
+  2. **Clean Hero + 4 Service Cards + Interactive Country Launcher** (8 top countries + expandable 16 destinations).
+  3. **Curated Hot Tours** (strictly 4 cards with local photography and 1-click launch into the wizard).
+  4. **Apple-Style Bento Grid** (Kaspi 12/24 & Halyk Bank installments, KZ tour operators, Shymkent office contacts, verified 5.0 2GIS card).
+- **Floating Step-by-Step Interactive Wizard**:
+  - Conversational iOS/macOS modal sheet supporting **Туры**, **Авиабилеты**, **Визы**, and **Медстраховка**.
+  - Custom Apple Calendar component (single date & range), iOS segmented controls, iOS steppers with dynamic child age pickers, iOS toggle switches, live summary chips, and direct WhatsApp (`+7 775 541 44 48`) + 1-click Copy delivery.
+  - Zero native `<select>`, zero native `<input type="date">`, zero emoji chrome, zero external image hotlinks.
 
-## Updating Catalog & Connecting Tourvisor (`docs/data/catalog.js`)
+## Updating Data & Custom Logo (`docs/data/catalog.js`)
 
-All travel data and visuals live in `docs/data/catalog.js`:
-
-- **Tourvisor live search module**: paste your public numeric module ID into `tourvisor.moduleId` (e.g. `"123456"`). When empty, the site uses the built-in interactive catalog filters + direct Tourvisor search launcher with zero broken placeholders.
-- **Departure cities & operators**: edit `departureCities` (`CIT`, `ALA`) and `tourOperators`.
-- **Seasonal windows**: set `active: false` on any departure entry to hide a closed charter without deleting it.
-- **Custom Logo**: drop your circular logo at `docs/assets/logo.jpg` and set `agency.customLogoPath: "assets/logo.jpg"`.
+Edit `docs/data/catalog.js` to update:
+- `hotOffers` (the 4 curated hot tour cards),
+- `destinations` (all 16 countries, resorts, default city & flight types),
+- `tourOperators` and `departureCities`,
+- `agency.customLogoPath`: place your logo file at `docs/assets/logo.jpg` and set `customLogoPath: "assets/logo.jpg"`.

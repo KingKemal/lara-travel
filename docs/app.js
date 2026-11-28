@@ -1,12 +1,15 @@
 /**
- * Lara Travel — Production Interactive Application Script
- * Handles:
- * 1. Day / Night theme toggle (prefers-color-scheme + localStorage)
- * 2. Tactile UI micro-animations (cursor glow sheen, magnetic primary CTAs, touch ripples, scroll reveals)
- * 3. Optional official Tourvisor module auto-mount + live Tourvisor launcher
- * 4. Hero quick search & Data-driven Direction Explorer with local visual fallback
- * 5. Synchronized 4-tab WhatsApp Inquiry Builder with dynamic child ages
- * 6. Built-in zero-backend interactive Chat Assistant -> live WhatsApp with Laura
+ * Lara Travel — Apple Liquid Glass Interactive Experience & Step-by-Step Wizard
+ * Zero native <select>, zero native <input type="date">, zero emojis in UI chrome.
+ *
+ * Modules:
+ * 1. Day / Night Theme Switcher (prefers-color-scheme + localStorage)
+ * 2. Cursor-Following Specular Sheen & Scroll Reveal (reduced-motion safe)
+ * 3. Hero Country Launcher (8 featured + expandable 16), Hot 4 Cards & Bento Operators
+ * 4. Custom Apple Calendar Component (single date & range selection)
+ * 5. Step-by-Step Interactive Wizard Modal Sheet (Туры, Авиабилеты, Визы, Медстраховка)
+ *    with live summary chips, iOS steppers + dynamic child ages, iOS toggles,
+ *    and WhatsApp (+7 775 541 44 48) + 1-click Copy delivery
  */
 
 (function () {
@@ -14,7 +17,7 @@
 
   const catalog = window.LARA_CATALOG;
   if (!catalog) {
-    console.error("LARA_CATALOG is missing. Ensure data/catalog.js loads before app.js.");
+    console.error("LARA_CATALOG missing.");
     return;
   }
 
@@ -25,45 +28,58 @@
   const FINE_POINTER =
     window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
 
-  /* ------------------------------------------------------------------------
-     Helpers
-     ------------------------------------------------------------------------ */
+  const MONTHS_RU = [
+    "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
+    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
+  ];
+  const WEEKDAYS_RU = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
-  function $(selector, scope = document) {
-    return scope.querySelector(selector);
+  function $(sel, scope = document) {
+    return scope.querySelector(sel);
   }
 
-  function $$(selector, scope = document) {
-    return Array.from(scope.querySelectorAll(selector));
+  function $$(sel, scope = document) {
+    return Array.from(scope.querySelectorAll(sel));
   }
 
-  function formatDateRu(isoDate) {
-    if (!isoDate) return "";
-    const parts = isoDate.split("-");
-    if (parts.length !== 3) return isoDate;
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, "0");
+  }
+
+  function toIso(date) {
+    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+  }
+
+  function formatRuDate(iso) {
+    if (!iso) return "";
+    const parts = iso.split("-");
+    if (parts.length !== 3) return iso;
     return `${parts[2]}.${parts[1]}.${parts[0]}`;
   }
 
-  function getTodayIso() {
+  function getTodayStart() {
     const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
   }
 
-  function showToast(message) {
-    const toast = $("#app-toast");
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.add("is-visible");
-    window.clearTimeout(showToast._timer);
-    showToast._timer = window.setTimeout(() => {
-      toast.classList.remove("is-visible");
-    }, 2800);
+  function showToast(msg) {
+    const el = $("#app-toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("is-visible");
+    window.clearTimeout(showToast._t);
+    showToast._t = window.setTimeout(() => el.classList.remove("is-visible"), 2600);
   }
 
-  async function copyTextToClipboard(text) {
+  async function copyClipboard(text) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(text);
       return;
@@ -78,1363 +94,1499 @@
     document.body.removeChild(ta);
   }
 
-  function findCity(cityId) {
-    return catalog.departureCities.find((c) => c.id === cityId);
-  }
-
-  function findSeason(seasonId) {
-    return catalog.seasons.find((s) => s.id === seasonId);
-  }
-
-  function findFlightType(typeId) {
-    return catalog.flightTypes.find((f) => f.id === typeId);
-  }
-
-  function findDestinationByCountry(countryName) {
+  function findDest(countryName) {
     return catalog.destinations.find((d) => d.country === countryName);
   }
 
-  function findDestinationById(destId) {
-    return catalog.destinations.find((d) => d.id === destId);
-  }
-
-  function getVisualMeta(dest, dep) {
-    const preset = (catalog.themeVisuals && catalog.themeVisuals[dest.theme]) || {
-      image: "assets/cat-beach.jpg",
-      fallbackImage: "assets/theme-beach.svg",
-      fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #00A8B5 55%, #F7941D 100%)"
-    };
-    return {
-      image: (dep && dep.image) || dest.image || preset.image,
-      fallbackImage: preset.fallbackImage || "",
-      alt: (dep && dep.imageAlt) || dest.imageAlt || dest.country,
-      fallbackGradient: preset.fallbackGradient
-    };
-  }
-
-  function getMediaFlightPillClass(flightTypeId) {
-    if (flightTypeId === "direct-charter") return "media-pill-charter";
-    if (flightTypeId === "direct-regular") return "media-pill-regular";
-    return "media-pill-connecting";
+  function findCity(id) {
+    return catalog.departureCities.find((c) => c.id === id);
   }
 
   /* ------------------------------------------------------------------------
-     1. Theme Management (Day / Night)
+     1. Theme Switcher (Day / Night)
      ------------------------------------------------------------------------ */
 
   function initTheme() {
     const root = document.documentElement;
-    const toggleBtn = $("#theme-toggle");
-    const labelEl = $("#theme-toggle-label");
-    const sunIcon = $("#icon-sun");
-    const moonIcon = $("#icon-moon");
+    const btn = $("#theme-toggle");
+    const label = $("#theme-toggle-label");
+    const sun = $("#icon-sun");
+    const moon = $("#icon-moon");
+    const metaTheme = $('meta[name="theme-color"]');
 
-    function applyTheme(theme) {
+    function apply(theme) {
       root.setAttribute("data-theme", theme);
-      if (labelEl) labelEl.textContent = theme === "dark" ? "Ночь" : "День";
-      if (sunIcon && moonIcon) {
-        sunIcon.style.display = theme === "dark" ? "none" : "block";
-        moonIcon.style.display = theme === "dark" ? "block" : "none";
+      if (label) label.textContent = theme === "dark" ? "Ночь" : "День";
+      if (sun && moon) {
+        sun.style.display = theme === "dark" ? "none" : "block";
+        moon.style.display = theme === "dark" ? "block" : "none";
       }
-      if (toggleBtn) {
-        toggleBtn.setAttribute(
-          "aria-label",
-          theme === "dark" ? "Переключить на дневную тему" : "Переключить на ночную тему"
-        );
+      if (metaTheme) {
+        metaTheme.setAttribute("content", theme === "dark" ? "#080D16" : "#F5F5F7");
       }
     }
 
     const saved = window.localStorage.getItem(STORAGE_THEME_KEY);
-    const prefersDark =
-      window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    applyTheme(saved || (prefersDark ? "dark" : "light"));
+    const dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    apply(saved || (dark ? "dark" : "light"));
 
-    if (toggleBtn) {
-      toggleBtn.addEventListener("click", () => {
+    if (btn) {
+      btn.addEventListener("click", () => {
         const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
         window.localStorage.setItem(STORAGE_THEME_KEY, next);
-        applyTheme(next);
-      });
-    }
-
-    if (window.matchMedia) {
-      window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
-        if (!window.localStorage.getItem(STORAGE_THEME_KEY)) {
-          applyTheme(e.matches ? "dark" : "light");
-        }
+        apply(next);
       });
     }
   }
 
   /* ------------------------------------------------------------------------
-     2. Tactile Micro-Animations (Cursor Glow, Magnetic CTAs, Ripples, Reveal)
+     2. Cursor Sheen, Reveal Observer & Optional Custom Logo
      ------------------------------------------------------------------------ */
 
-  function bindGlowSurfaces(rootScope = document) {
+  function bindSheen(scope = document) {
     if (REDUCED_MOTION || !FINE_POINTER) return;
-    $$(".glow-surface", rootScope).forEach((el) => {
-      if (el.dataset.glowBound) return;
-      el.dataset.glowBound = "1";
+    $$(".sheen", scope).forEach((el) => {
+      if (el.dataset.sheenBound) return;
+      el.dataset.sheenBound = "1";
       el.addEventListener("pointermove", (e) => {
-        const rect = el.getBoundingClientRect();
-        el.style.setProperty("--mouse-x", `${e.clientX - rect.left}px`);
-        el.style.setProperty("--mouse-y", `${e.clientY - rect.top}px`);
+        const r = el.getBoundingClientRect();
+        el.style.setProperty("--mx", `${e.clientX - r.left}px`);
+        el.style.setProperty("--my", `${e.clientY - r.top}px`);
       });
-    });
-  }
-
-  function bindMagneticButtons(rootScope = document) {
-    if (REDUCED_MOTION || !FINE_POINTER) return;
-    $$(".btn-magnetic", rootScope).forEach((btn) => {
-      if (btn.dataset.magneticBound) return;
-      btn.dataset.magneticBound = "1";
-      btn.addEventListener("pointermove", (e) => {
-        const rect = btn.getBoundingClientRect();
-        const relX = (e.clientX - rect.left) / rect.width - 0.5;
-        const relY = (e.clientY - rect.top) / rect.height - 0.5;
-        const moveX = relX * 10;
-        const moveY = relY * 8;
-        btn.style.transform = `translate(${moveX.toFixed(1)}px, ${(moveY - 2).toFixed(1)}px) scale(1.025)`;
-      });
-      btn.addEventListener("pointerleave", () => {
-        btn.style.transform = "";
-      });
-    });
-  }
-
-  function initGlobalRipples() {
-    if (REDUCED_MOTION) return;
-    document.addEventListener("pointerdown", (e) => {
-      const host = e.target.closest(".ripple-host");
-      if (!host) return;
-      const rect = host.getBoundingClientRect();
-      const size = Math.max(rect.width, rect.height) * 0.9;
-      const wave = document.createElement("span");
-      wave.className = "ripple-wave";
-      wave.style.width = `${size}px`;
-      wave.style.height = `${size}px`;
-      wave.style.left = `${e.clientX - rect.left - size / 2}px`;
-      wave.style.top = `${e.clientY - rect.top - size / 2}px`;
-      host.appendChild(wave);
-      window.setTimeout(() => wave.remove(), 560);
     });
   }
 
   function initChrome() {
-    const progressEl = $("#scroll-progress");
-    if (progressEl) {
-      const updateProgress = () => {
-        const scrollTop = window.scrollY;
-        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-        const pct = maxScroll > 0 ? Math.min(100, (scrollTop / maxScroll) * 100) : 0;
-        progressEl.style.width = `${pct}%`;
-      };
-      window.addEventListener("scroll", updateProgress, { passive: true });
-      updateProgress();
-    }
-
-    const menuBtn = $("#mobile-menu-btn");
-    const drawer = $("#mobile-drawer");
-    if (menuBtn && drawer) {
-      menuBtn.addEventListener("click", () => {
-        const open = drawer.classList.toggle("is-open");
-        menuBtn.setAttribute("aria-expanded", String(open));
-      });
-      $$("a", drawer).forEach((link) => {
-        link.addEventListener("click", () => {
-          drawer.classList.remove("is-open");
-          menuBtn.setAttribute("aria-expanded", "false");
-        });
-      });
-    }
-
-    const revealEls = $$(".reveal");
-    if ("IntersectionObserver" in window && revealEls.length && !REDUCED_MOTION) {
-      const observer = new IntersectionObserver(
+    const reveals = $$(".reveal");
+    if ("IntersectionObserver" in window && !REDUCED_MOTION) {
+      const io = new IntersectionObserver(
         (entries) => {
           entries.forEach((entry) => {
             if (entry.isIntersecting) {
               entry.target.classList.add("is-visible");
-              observer.unobserve(entry.target);
+              io.unobserve(entry.target);
             }
           });
         },
-        { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
+        { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
       );
-      revealEls.forEach((el) => observer.observe(el));
+      reveals.forEach((el) => io.observe(el));
     } else {
-      revealEls.forEach((el) => el.classList.add("is-visible"));
+      reveals.forEach((el) => el.classList.add("is-visible"));
     }
 
-    // Optional custom logo swap (configure agency.customLogoPath in docs/data/catalog.js)
     const customLogo = catalog.agency.customLogoPath && catalog.agency.customLogoPath.trim();
     if (customLogo) {
       $$("[data-logo-slot]").forEach((slot) => {
         const img = document.createElement("img");
         img.src = customLogo;
         img.alt = "Логотип Lara Travel";
-        img.className = "brand-logo-img";
         img.addEventListener("load", () => {
           if (img.naturalWidth > 0) {
-            const fallback = slot.querySelector("[data-logo-fallback]");
-            if (fallback) fallback.style.display = "none";
+            const fb = slot.querySelector("[data-logo-fallback]");
+            if (fb) fb.style.display = "none";
             slot.appendChild(img);
           }
         });
       });
     }
 
-    bindGlowSurfaces();
-    bindMagneticButtons();
-    initGlobalRipples();
+    bindSheen();
   }
 
   /* ------------------------------------------------------------------------
-     3. Optional Official Tourvisor Auto-Mount
+     3. Main Page Rendering (Hero Country Tiles, 4 Hot Cards, Bento Operators)
      ------------------------------------------------------------------------ */
 
-  function initTourvisor() {
-    const tvCfg = catalog.tourvisor || {};
-    const directLink = $("#tourvisor-direct-link");
-    if (directLink && tvCfg.searchUrl) {
-      directLink.href = tvCfg.searchUrl;
+  function renderMainSections() {
+    // Country Launcher Tiles (8 featured + 8 expandable)
+    const tilesGrid = $("#country-tiles-grid");
+    if (tilesGrid) {
+      tilesGrid.innerHTML = catalog.destinations
+        .map(
+          (dest) => `
+            <button
+              type="button"
+              class="country-tile tactile ${dest.featured ? "" : "is-extra"}"
+              data-pick-country="${escapeHtml(dest.country)}"
+            >
+              <div>
+                <div class="country-tile-name">${escapeHtml(dest.label)}</div>
+                <div class="country-tile-meta">${escapeHtml(dest.tag)}</div>
+              </div>
+              <svg class="country-tile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 18l6-6-6-6"></path>
+              </svg>
+            </button>
+          `
+        )
+        .join("");
+
+      $$("[data-pick-country]", tilesGrid).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const dest = findDest(btn.dataset.pickCountry);
+          openWizard({
+            service: "tours",
+            step: 1,
+            resetTours: true,
+            tours: {
+              country: dest ? dest.country : btn.dataset.pickCountry,
+              resort: "Любой курорт",
+              city: dest ? dest.defaultCity : "CIT",
+              flightType: dest ? dest.defaultFlight : "Любой"
+            }
+          });
+        });
+      });
     }
 
-    const moduleId = tvCfg.moduleId ? String(tvCfg.moduleId).trim() : "";
-    const host = $("#tourvisor-host");
-    if (!moduleId || !host) return;
-
-    host.classList.add("is-mounted");
-    const widgetDiv = document.createElement("div");
-    widgetDiv.className = `tv-search-form tv-moduleid-${moduleId}`;
-    host.appendChild(widgetDiv);
-
-    const script = document.createElement("script");
-    script.src = "https://tourvisor.ru/module/init.js";
-    script.async = true;
-    host.appendChild(script);
-  }
-
-  /* ------------------------------------------------------------------------
-     4. Shared Catalog Selectors & Operator Strip
-     ------------------------------------------------------------------------ */
-
-  function populateSharedCatalogUI() {
-    const quickCountry = $("#quick-country");
-    if (quickCountry) {
-      quickCountry.innerHTML =
-        `<option value="all">Все направления (${catalog.destinations.length})</option>` +
-        catalog.destinations.map((d) => `<option value="${d.id}">${d.country}</option>`).join("");
+    // Expand / Collapse all 16 countries
+    const toggleBtn = $("#toggle-all-countries");
+    const toggleLabel = $("#toggle-all-label");
+    if (toggleBtn && tilesGrid) {
+      toggleBtn.addEventListener("click", () => {
+        const expanded = tilesGrid.classList.toggle("is-expanded");
+        toggleBtn.setAttribute("aria-expanded", String(expanded));
+        if (toggleLabel) {
+          toggleLabel.textContent = expanded ? "Свернуть список" : "Все 16 направлений";
+        }
+      });
     }
 
-    const tourCity = $("#tour-city");
-    if (tourCity) {
-      tourCity.innerHTML = catalog.departureCities
-        .map((c) => `<option value="${c.id}">${c.name}</option>`)
+    // Strictly 4 Curated Hot Cards
+    const hotGrid = $("#hot-grid");
+    if (hotGrid) {
+      hotGrid.innerHTML = catalog.hotOffers
+        .slice(0, 4)
+        .map((offer, idx) => {
+          const badgeTone = offer.flightType.includes("чартер") ? "accent" : "teal";
+          return `
+            <button
+              type="button"
+              class="hot-card glass-card sheen tactile reveal"
+              style="--d: ${idx * 60}ms;"
+              data-hot-id="${escapeHtml(offer.id)}"
+            >
+              <div class="hot-media">
+                <img src="${escapeHtml(offer.image)}" alt="${escapeHtml(offer.imageAlt)}" loading="lazy" />
+                <div class="hot-badges">
+                  <span class="glass-badge">${escapeHtml(offer.cityLabel)}</span>
+                  <span class="glass-badge ${badgeTone}">${escapeHtml(offer.flightType)}</span>
+                </div>
+                <span class="hot-season-tag">${escapeHtml(offer.seasonLabel)} • ${escapeHtml(offer.nights)}</span>
+              </div>
+              <div class="hot-body">
+                <h3 class="hot-title">${escapeHtml(offer.country)}</h3>
+                <div class="hot-resort">${escapeHtml(offer.resort)} • ${escapeHtml(offer.priceNote)}</div>
+                <div class="hot-footer">
+                  <div>
+                    <div class="hot-price">${escapeHtml(offer.priceFrom)}</div>
+                    <div class="hot-price-sub">ориентир</div>
+                  </div>
+                  <span class="hot-cta-label">Выбрать</span>
+                </div>
+              </div>
+            </button>
+          `;
+        })
+        .join("");
+
+      $$("[data-hot-id]", hotGrid).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const offer = catalog.hotOffers.find((o) => o.id === btn.dataset.hotId);
+          if (!offer) return;
+          openWizard({
+            service: "tours",
+            step: 3, // Jump right to dates since country/city/flight/hotel are pre-filled
+            resetTours: true,
+            tours: {
+              country: offer.country,
+              resort: offer.resort,
+              city: offer.cityId,
+              flightType: offer.flightType,
+              nights: offer.nights,
+              stars: offer.hotelCategory,
+              meal: offer.meal
+            }
+          });
+        });
+      });
+
+      bindSheen(hotGrid);
+    }
+
+    // Bento KZ Tour Operators
+    const opWrap = $("#bento-operators");
+    if (opWrap) {
+      opWrap.innerHTML = catalog.tourOperators
+        .map((op) => `<span class="op-chip">${escapeHtml(op)}</span>`)
         .join("");
     }
 
-    const tourCountry = $("#tour-country");
-    if (tourCountry) {
-      tourCountry.innerHTML =
-        `<option value="">Выберите страну</option>` +
-        catalog.destinations
-          .map((d) => `<option value="${d.country}">${d.country}</option>`)
-          .join("");
-    }
-
-    const tourOperator = $("#tour-operator");
-    if (tourOperator) {
-      tourOperator.innerHTML =
-        `<option value="Любой">Любой туроператор РК</option>` +
-        catalog.tourOperators.map((op) => `<option value="${op}">${op}</option>`).join("");
-    }
-
-    const expCountry = $("#filter-country");
-    if (expCountry) {
-      expCountry.innerHTML =
-        `<option value="all">Все страны (${catalog.destinations.length})</option>` +
-        catalog.destinations.map((d) => `<option value="${d.id}">${d.country}</option>`).join("");
-    }
-
-    const expOperator = $("#filter-operator");
-    if (expOperator) {
-      expOperator.innerHTML =
-        `<option value="all">Все туроператоры РК</option>` +
-        catalog.tourOperators.map((op) => `<option value="${op}">${op}</option>`).join("");
-    }
-
-    const strip = $("#operators-strip");
-    if (strip) {
-      strip.innerHTML =
-        `<span class="operators-strip-label">Работаем с туроператорами РК:</span>` +
-        catalog.tourOperators.map((op) => `<span class="operator-pill">${op}</span>`).join("");
-    }
-
-    const today = getTodayIso();
-    $$('input[type="date"]').forEach((input) => {
-      input.min = today;
+    // Launchers
+    $$("[data-open-service]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        openWizard({ service: btn.dataset.openService, step: 1 });
+      });
     });
-  }
 
-  function updateTourResorts(countryName, preferredResort = "") {
-    const resortSelect = $("#tour-resort");
-    if (!resortSelect) return;
-    const dest = findDestinationByCountry(countryName);
-    if (!dest) {
-      resortSelect.innerHTML = `<option value="Любой">Сначала выберите страну</option>`;
-      return;
+    const floatingLauncher = $("#floating-launcher");
+    if (floatingLauncher) {
+      floatingLauncher.addEventListener("click", () => openWizard({ service: "tours", step: 1 }));
     }
-    resortSelect.innerHTML =
-      `<option value="Любой">Любой курорт</option>` +
-      dest.resorts.map((r) => `<option value="${r}">${r}</option>`).join("");
 
-    if (preferredResort && dest.resorts.includes(preferredResort)) {
-      resortSelect.value = preferredResort;
-    } else {
-      resortSelect.value = "Любой";
+    const bentoInstallmentBtn = $("#bento-installment-btn");
+    if (bentoInstallmentBtn) {
+      bentoInstallmentBtn.addEventListener("click", () => {
+        openWizard({
+          service: "tours",
+          step: 1,
+          tours: { installment: true }
+        });
+        showToast("Опция рассрочки Kaspi / Halyk уже включена");
+      });
     }
   }
 
   /* ------------------------------------------------------------------------
-     5. Dynamic Child Age Inputs (Tours & Flights)
+     4. Custom Apple Calendar Component (Zero Native <input type="date">)
      ------------------------------------------------------------------------ */
 
-  function renderChildAges(count, containerId, gridId, inputPrefix) {
-    const box = $(containerId);
-    const grid = $(gridId);
-    if (!box || !grid) return;
-
-    const existingValues = $$("input", grid).map((el) => el.value);
-
-    if (count <= 0) {
-      box.classList.remove("is-visible");
-      grid.innerHTML = "";
-      return;
-    }
-
-    box.classList.add("is-visible");
-    grid.innerHTML = Array.from({ length: count }, (_, idx) => {
-      const prevVal = existingValues[idx] !== undefined ? existingValues[idx] : "";
-      const id = `${inputPrefix}-child-age-${idx + 1}`;
-      return `
-        <div class="field" style="grid-column: auto;">
-          <label for="${id}">Возраст ребёнка ${idx + 1} (лет)</label>
-          <input
-            type="number"
-            id="${id}"
-            class="input child-age-input"
-            min="0"
-            max="17"
-            placeholder="Напр.: 5"
-            value="${prevVal}"
-            inputmode="numeric"
-          />
-        </div>
-      `;
-    }).join("");
-  }
-
-  function collectChildAges(gridId, count) {
-    if (count <= 0) return [];
-    const inputs = $$(`${gridId} .child-age-input`);
-    return inputs.map((el, i) => {
-      const val = el.value.trim();
-      return val !== "" ? `${val} лет` : `ребёнок ${i + 1} (возраст уточним)`;
-    });
-  }
-
-  /* ------------------------------------------------------------------------
-     6. Direction Explorer & Hero Quick Search
-     ------------------------------------------------------------------------ */
-
-  const explorerState = {
-    city: "all",
-    season: "all",
-    flightType: "all",
-    country: "all",
-    resort: "all",
-    operator: "all"
+  const calView = {
+    year: new Date().getFullYear(),
+    month: new Date().getMonth()
   };
 
-  function getActiveDepartureWindows() {
-    const rows = [];
-    catalog.destinations.forEach((dest) => {
-      dest.departures.forEach((dep) => {
-        if (!dep.active) return;
-        const visual = getVisualMeta(dest, dep);
-        rows.push({
-          ...dep,
-          countryId: dest.id,
-          country: dest.country,
-          region: dest.region,
-          visaInfo: dest.visaInfo,
-          offerHint: dest.offerHint || "",
-          image: visual.image,
-          fallbackImage: visual.fallbackImage,
-          imageAlt: visual.alt,
-          fallbackGradient: visual.fallbackGradient
-        });
-      });
-    });
-    return rows;
-  }
+  function renderAppleCalendarHtml({ mode, startIso, endIso, quickMode }) {
+    const today = getTodayStart();
+    const firstOfMonth = new Date(calView.year, calView.month, 1);
+    const daysInMonth = new Date(calView.year, calView.month + 1, 0).getDate();
+    const startWeekday = (firstOfMonth.getDay() + 6) % 7; // Monday = 0
+    const canGoPrev =
+      calView.year > today.getFullYear() ||
+      (calView.year === today.getFullYear() && calView.month > today.getMonth());
 
-  function syncFilterControlsUI() {
-    ["city", "season", "flightType"].forEach((group) => {
-      $$(`[data-filter-group="${group}"]`).forEach((btn) => {
-        btn.classList.toggle("is-active", btn.dataset.filterValue === explorerState[group]);
-      });
-    });
+    const emptyCells = Array.from({ length: startWeekday }, () => `<span></span>`).join("");
+    const dayCells = Array.from({ length: daysInMonth }, (_, i) => {
+      const dayNum = i + 1;
+      const cellDate = new Date(calView.year, calView.month, dayNum);
+      const iso = toIso(cellDate);
+      const isPast = cellDate < today;
+      const isToday = cellDate.getTime() === today.getTime();
+      const isStart = startIso === iso;
+      const isEnd = mode === "range" && endIso === iso;
+      const isSelected = isStart || isEnd;
+      const isInRange =
+        mode === "range" && startIso && endIso && iso > startIso && iso < endIso;
 
-    const expCountry = $("#filter-country");
-    const expOperator = $("#filter-operator");
-    if (expCountry) expCountry.value = explorerState.country;
-    if (expOperator) expOperator.value = explorerState.operator;
-  }
+      const classes = ["cal-day"];
+      if (isToday) classes.push("is-today");
+      if (isInRange) classes.push("is-in-range");
+      if (isSelected) classes.push("is-selected");
 
-  function updateExplorerResorts() {
-    const resortSelect = $("#filter-resort");
-    if (!resortSelect) return;
+      return `<button type="button" class="${classes.join(" ")}" data-cal-day="${iso}" ${isPast ? "disabled" : ""}>${dayNum}</button>`;
+    }).join("");
 
-    const allResorts = new Set();
-    catalog.destinations.forEach((dest) => {
-      if (explorerState.country !== "all" && dest.id !== explorerState.country) return;
-      dest.resorts.forEach((r) => allResorts.add(r));
-    });
+    const quickPills = [
+      { id: "next-week", label: "Ближайшая неделя" },
+      { id: "this-month", label: "В этом месяце" },
+      { id: "flexible", label: "Гибкие даты" }
+    ];
 
-    const sorted = Array.from(allResorts);
-    resortSelect.innerHTML =
-      `<option value="all">Все курорты</option>` +
-      sorted.map((r) => `<option value="${r}">${r}</option>`).join("");
-
-    if (!sorted.includes(explorerState.resort)) {
-      explorerState.resort = "all";
-    }
-    resortSelect.value = explorerState.resort;
-  }
-
-  function renderExplorer() {
-    const grid = $("#destinations-grid");
-    const countEl = $("#results-count");
-    if (!grid) return;
-
-    const allWindows = getActiveDepartureWindows();
-    const filtered = allWindows.filter((item) => {
-      if (explorerState.city !== "all" && item.city !== explorerState.city) return false;
-      if (explorerState.season !== "all" && item.season !== explorerState.season) return false;
-      if (explorerState.flightType !== "all" && item.flightType !== explorerState.flightType) {
-        return false;
+    let rangeText = "Выберите дату на календаре";
+    if (quickMode) {
+      rangeText = `Выбрано: ${quickMode}`;
+    } else if (mode === "range") {
+      if (startIso && endIso) {
+        rangeText = `${formatRuDate(startIso)} — ${formatRuDate(endIso)}`;
+      } else if (startIso) {
+        rangeText = `Начало: ${formatRuDate(startIso)} • выберите дату окончания`;
+      } else {
+        rangeText = "Выберите дату туда и дату обратно";
       }
-      if (explorerState.country !== "all" && item.countryId !== explorerState.country) {
-        return false;
-      }
-      if (explorerState.resort !== "all" && !item.resorts.includes(explorerState.resort)) {
-        return false;
-      }
-      if (explorerState.operator !== "all" && !item.operators.includes(explorerState.operator)) {
-        return false;
-      }
-      return true;
-    });
-
-    if (countEl) {
-      countEl.textContent = `Активных программ вылета: ${filtered.length}`;
+    } else if (startIso) {
+      rangeText = `Выбранная дата: ${formatRuDate(startIso)}`;
     }
 
-    if (!filtered.length) {
-      grid.innerHTML = `
-        <div class="empty-state">
-          <h3>По выбранным фильтрам программ не найдено</h3>
-          <p>Попробуйте другой город вылета (Шымкент или Алматы), стыковочный перелёт или сбросьте фильтры — мы также подбираем индивидуальные маршруты.</p>
-          <button type="button" class="btn btn-secondary btn-sm ripple-host" id="empty-reset-btn">Сбросить фильтры</button>
-        </div>
-      `;
-      const resetBtn = $("#empty-reset-btn");
-      if (resetBtn) resetBtn.addEventListener("click", resetExplorerFilters);
-      return;
-    }
-
-    grid.innerHTML = filtered
-      .map((item) => {
-        const city = findCity(item.city);
-        const season = findSeason(item.season);
-        const flight = findFlightType(item.flightType);
-        const primaryResort =
-          explorerState.resort !== "all" && item.resorts.includes(explorerState.resort)
-            ? explorerState.resort
-            : item.resorts[0];
-
-        return `
-          <article class="dest-card glow-surface">
-            <div class="dest-media" style="background: ${item.fallbackGradient};">
-              <img
-                src="${item.image}"
-                data-fallback="${item.fallbackImage}"
-                alt="${item.imageAlt}"
-                class="dest-media-img"
-                loading="lazy"
-                data-card-visual
-              />
-              <div class="dest-media-badges">
-                <span class="media-pill media-pill-city">${city ? city.name : item.city}</span>
-                <span class="media-pill ${getMediaFlightPillClass(item.flightType)}">
-                  ${flight ? flight.shortLabel : item.flightType}
-                </span>
-              </div>
-              <span class="dest-media-season">${season ? season.shortLabel : item.season} • ${item.nightsHint}</span>
-            </div>
-
-            <div class="dest-body">
-              <div>
-                <div class="dest-head">
-                  <h3 class="dest-country">${item.country}</h3>
-                  <span class="dest-region">${item.region}</span>
-                </div>
-                ${item.offerHint ? `<div class="dest-offer-hint">${item.offerHint}</div>` : ""}
-              </div>
-
-              <div class="dest-resorts">
-                ${item.resorts.map((r) => `<span class="resort-chip">${r}</span>`).join("")}
-              </div>
-
-              <div class="dest-meta">
-                <div><strong>Период вылетов:</strong> ${item.windowLabel}</div>
-                <div>${item.note}</div>
-                <div class="dest-operators"><strong>Туроператоры:</strong> ${item.operators.join(", ")}</div>
-              </div>
-
+    return `
+      <div class="choice-grid" style="margin-bottom: 10px;">
+        ${quickPills
+          .map(
+            (p) => `
               <button
                 type="button"
-                class="btn btn-secondary btn-sm ripple-host dest-card-cta"
-                data-select-direction
-                data-country="${item.country}"
-                data-resort="${primaryResort}"
-                data-city="${item.city}"
-                data-flight="${flight ? flight.label : ""}"
-              >
-                Выбрать направление
-              </button>
-            </div>
-          </article>
-        `;
-      })
-      .join("");
+                class="choice-pill ${quickMode === p.label ? "is-selected" : ""}"
+                data-cal-quick="${escapeHtml(p.label)}"
+              >${escapeHtml(p.label)}</button>
+            `
+          )
+          .join("")}
+      </div>
 
-    // Two-tier resilient image fallback (JPG -> SVG -> CSS gradient)
-    $$("[data-card-visual]", grid).forEach((img) => {
-      img.addEventListener("error", () => {
-        if (!img.dataset.fallbackUsed && img.dataset.fallback) {
-          img.dataset.fallbackUsed = "1";
-          img.src = img.dataset.fallback;
-        } else {
-          img.style.display = "none";
-        }
-      });
-    });
+      <div class="apple-cal">
+        <div class="cal-head">
+          <button type="button" class="cal-nav-btn" data-cal-nav="-1" ${canGoPrev ? "" : "disabled"} aria-label="Предыдущий месяц">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <span class="cal-month">${MONTHS_RU[calView.month]} ${calView.year}</span>
+          <button type="button" class="cal-nav-btn" data-cal-nav="1" aria-label="Следующий месяц">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+        </div>
 
-    $$("[data-select-direction]", grid).forEach((btn) => {
+        <div class="cal-weekdays">
+          ${WEEKDAYS_RU.map((d) => `<span>${d}</span>`).join("")}
+        </div>
+
+        <div class="cal-days">
+          ${emptyCells}${dayCells}
+        </div>
+
+        <div class="cal-range-status">
+          <span>${escapeHtml(rangeText)}</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindCalendarEvents(container, { mode, onSelectDay, onSelectQuick }) {
+    $$("[data-cal-nav]", container).forEach((btn) => {
       btn.addEventListener("click", () => {
-        prefillTourInquiry({
-          city: btn.dataset.city,
-          country: btn.dataset.country,
-          resort: btn.dataset.resort,
-          flight: btn.dataset.flight,
-          operator: explorerState.operator !== "all" ? explorerState.operator : ""
-        });
+        const delta = Number(btn.dataset.calNav);
+        const nextDate = new Date(calView.year, calView.month + delta, 1);
+        calView.year = nextDate.getFullYear();
+        calView.month = nextDate.getMonth();
+        renderWizardStep("none");
       });
     });
 
-    bindGlowSurfaces(grid);
-  }
-
-  function prefillTourInquiry({ city, country, resort, flight, operator, installment }) {
-    switchServiceTab("tours");
-
-    const cityEl = $("#tour-city");
-    const countryEl = $("#tour-country");
-    const flightEl = $("#tour-flight-type");
-    const operatorEl = $("#tour-operator");
-    const instEl = $("#tour-installment");
-
-    if (cityEl && city && city !== "all") cityEl.value = city;
-    if (countryEl && country) {
-      countryEl.value = country;
-      updateTourResorts(country, resort || "");
-    }
-    if (flightEl && flight) flightEl.value = flight;
-    if (operatorEl && operator) operatorEl.value = operator;
-    if (instEl && typeof installment === "boolean") instEl.checked = installment;
-
-    updateMessagePreview();
-
-    const builderCard = $("#inquiry-card");
-    if (builderCard) {
-      builderCard.scrollIntoView({ behavior: "smooth", block: "start" });
-      builderCard.classList.add("is-highlighted");
-      window.setTimeout(() => builderCard.classList.remove("is-highlighted"), 1600);
-    }
-
-    if (country) {
-      const suffix = resort ? ` (${resort})` : "";
-      const cityLabel = city && city !== "all" ? ` из ${city}` : "";
-      showToast(`Выбрано: ${country}${suffix}${cityLabel}`);
-    }
-  }
-
-  function resetExplorerFilters() {
-    explorerState.city = "all";
-    explorerState.season = "all";
-    explorerState.flightType = "all";
-    explorerState.country = "all";
-    explorerState.resort = "all";
-    explorerState.operator = "all";
-
-    syncFilterControlsUI();
-    updateExplorerResorts();
-    renderExplorer();
-  }
-
-  function initExplorerAndHeroSearch() {
-    $$("[data-filter-group]").forEach((btn) => {
+    $$("[data-cal-day]", container).forEach((btn) => {
       btn.addEventListener("click", () => {
-        const group = btn.dataset.filterGroup;
-        explorerState[group] = btn.dataset.filterValue;
-        syncFilterControlsUI();
-        renderExplorer();
+        onSelectDay(btn.dataset.calDay);
       });
     });
 
-    const expCountry = $("#filter-country");
-    const expResort = $("#filter-resort");
-    const expOperator = $("#filter-operator");
-    const resetBtn = $("#filter-reset");
-
-    if (expCountry) {
-      expCountry.addEventListener("change", () => {
-        explorerState.country = expCountry.value;
-        updateExplorerResorts();
-        renderExplorer();
+    $$("[data-cal-quick]", container).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        onSelectQuick(btn.dataset.calQuick);
       });
-    }
-
-    if (expResort) {
-      expResort.addEventListener("change", () => {
-        explorerState.resort = expResort.value;
-        renderExplorer();
-      });
-    }
-
-    if (expOperator) {
-      expOperator.addEventListener("change", () => {
-        explorerState.operator = expOperator.value;
-        renderExplorer();
-      });
-    }
-
-    if (resetBtn) {
-      resetBtn.addEventListener("click", resetExplorerFilters);
-    }
-
-    const quickFilterBtn = $("#quick-filter-btn");
-    if (quickFilterBtn) {
-      quickFilterBtn.addEventListener("click", () => {
-        explorerState.city = $("#quick-city").value;
-        explorerState.country = $("#quick-country").value;
-        explorerState.season = $("#quick-season").value;
-        explorerState.resort = "all";
-
-        syncFilterControlsUI();
-        updateExplorerResorts();
-        renderExplorer();
-
-        const destSection = $("#destinations");
-        if (destSection) {
-          destSection.scrollIntoView({ behavior: "smooth", block: "start" });
-        }
-      });
-    }
-
-    const quickInquiryBtn = $("#quick-inquiry-btn");
-    if (quickInquiryBtn) {
-      quickInquiryBtn.addEventListener("click", () => {
-        const city = $("#quick-city").value;
-        const countryId = $("#quick-country").value;
-        const dest = countryId !== "all" ? findDestinationById(countryId) : null;
-        prefillTourInquiry({
-          city: city !== "all" ? city : "CIT",
-          country: dest ? dest.country : "",
-          resort: "",
-          flight: "",
-          operator: ""
-        });
-      });
-    }
-
-    updateExplorerResorts();
-    renderExplorer();
+    });
   }
 
   /* ------------------------------------------------------------------------
-     7. Smart Multi-Service Inquiry Builder & WhatsApp Delivery
+     5. Step-by-Step Interactive Wizard Modal Sheet
      ------------------------------------------------------------------------ */
 
-  let activeService = "tours";
-  let flightRouteMode = "roundtrip";
-  let insuranceActiveRest = "Нет";
+  const TOTAL_STEPS = {
+    tours: 5,
+    flights: 4,
+    visas: 3,
+    insurance: 3
+  };
 
-  function switchServiceTab(tabId) {
-    activeService = tabId;
-    $$(".service-tab").forEach((btn) => {
-      const active = btn.dataset.tab === tabId;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-selected", String(active));
-    });
-    $$(".tab-panel").forEach((panel) => {
-      panel.classList.toggle("is-active", panel.dataset.panel === tabId);
-    });
-    clearFeedback();
-    updateMessagePreview();
+  function createDefaultToursState() {
+    return {
+      country: "Турция",
+      resort: "Любой курорт",
+      city: "CIT",
+      flightType: "Прямой чартер",
+      operator: "Любой",
+      dateIso: "",
+      dateQuick: "Ближайшая неделя",
+      nights: "7 ночей",
+      adults: 2,
+      children: 0,
+      childAges: [],
+      stars: "5*",
+      meal: "AI (всё включено)",
+      budget: "500–900 тыс. ₸",
+      customBudget: "",
+      installment: false
+    };
   }
 
-  function clearFeedback() {
-    const fb = $("#form-feedback");
-    if (fb) {
-      fb.className = "form-feedback";
-      fb.textContent = "";
+  const wizardState = {
+    isOpen: false,
+    service: "tours",
+    step: 1,
+    error: "",
+    tours: createDefaultToursState(),
+    flights: {
+      direction: "Туда и обратно",
+      from: "Шымкент (CIT)",
+      to: "Дубай",
+      departIso: "",
+      returnIso: "",
+      dateQuick: "",
+      adults: 1,
+      children: 0,
+      childAges: [],
+      cabin: "Эконом"
+    },
+    visas: {
+      country: "Шенген (Европа)",
+      purpose: "Туризм",
+      approxDates: "В ближайшие 1–2 месяца",
+      applicants: 1,
+      ages: ""
+    },
+    insurance: {
+      country: "Шенген / Европа",
+      startIso: "",
+      endIso: "",
+      dateQuick: "",
+      insuredCount: 1,
+      ages: "",
+      activeRest: false
+    },
+    contact: {
+      firstName: "",
+      lastName: "",
+      phone: "",
+      notes: ""
     }
-    $$(".field.has-error").forEach((f) => f.classList.remove("has-error"));
-    $$(".field-error").forEach((el) => (el.textContent = ""));
+  };
+
+  function syncChildAgesArray(obj) {
+    while (obj.childAges.length < obj.children) obj.childAges.push(5);
+    while (obj.childAges.length > obj.children) obj.childAges.pop();
   }
 
-  function setFieldError(inputId, message) {
-    const input = $(`#${inputId}`);
-    if (!input) return;
-    const field = input.closest(".field");
-    if (field) {
-      field.classList.add("has-error");
-      const err = field.querySelector(".field-error");
-      if (err) err.textContent = message;
+  function openWizard(preset = {}) {
+    if (preset.service) wizardState.service = preset.service;
+    if (preset.resetTours) {
+      wizardState.tours = createDefaultToursState();
     }
+    if (preset.tours) Object.assign(wizardState.tours, preset.tours);
+    if (preset.flights) Object.assign(wizardState.flights, preset.flights);
+    if (preset.visas) Object.assign(wizardState.visas, preset.visas);
+    if (preset.insurance) Object.assign(wizardState.insurance, preset.insurance);
+
+    wizardState.step = preset.step || 1;
+    wizardState.error = "";
+    wizardState.isOpen = true;
+
+    const backdrop = $("#wizard-backdrop");
+    if (backdrop) {
+      backdrop.classList.add("is-open");
+      backdrop.setAttribute("aria-hidden", "false");
+    }
+    document.body.classList.add("modal-open");
+    renderWizardStep("forward");
   }
 
-  function validateActiveForm() {
-    clearFeedback();
-    let firstErrorInput = null;
-    const errors = [];
-
-    function fail(inputId, msg) {
-      setFieldError(inputId, msg);
-      errors.push(msg);
-      if (!firstErrorInput) firstErrorInput = $(`#${inputId}`);
+  function closeWizard() {
+    wizardState.isOpen = false;
+    const backdrop = $("#wizard-backdrop");
+    if (backdrop) {
+      backdrop.classList.remove("is-open");
+      backdrop.setAttribute("aria-hidden", "true");
     }
+    document.body.classList.remove("modal-open");
+  }
 
-    if (activeService === "tours") {
-      if (!$("#tour-country").value.trim()) fail("tour-country", "Выберите страну отдыха");
-      if (!$("#tour-first-name").value.trim()) fail("tour-first-name", "Укажите ваше имя");
-    } else if (activeService === "flights") {
-      if (!$("#flight-from").value.trim()) fail("flight-from", "Укажите город вылета");
-      if (!$("#flight-to").value.trim()) fail("flight-to", "Укажите город прилёта");
-      if (!$("#flight-first-name").value.trim()) fail("flight-first-name", "Укажите ваше имя");
-    } else if (activeService === "visas") {
-      if (!$("#visa-country").value.trim()) fail("visa-country", "Укажите страну для визы");
-      if (!$("#visa-first-name").value.trim()) fail("visa-first-name", "Укажите ваше имя");
-    } else if (activeService === "insurance") {
-      if (!$("#ins-country").value.trim()) fail("ins-country", "Укажите страну поездки");
-      if (!$("#ins-first-name").value.trim()) fail("ins-first-name", "Укажите ваше имя");
+  function buildSummaryChips() {
+    const s = wizardState.service;
+    const chips = [];
+    if (s === "tours") {
+      const t = wizardState.tours;
+      if (t.country) chips.push({ step: 1, label: `${t.country}${t.resort && t.resort !== "Любой курорт" ? ` • ${t.resort}` : ""}` });
+      const cityObj = findCity(t.city);
+      chips.push({ step: 2, label: `${cityObj ? cityObj.shortName : t.city} • ${t.flightType}` });
+      const dateStr = t.dateIso ? formatRuDate(t.dateIso) : t.dateQuick || "Гибкие даты";
+      chips.push({ step: 3, label: `${dateStr} • ${t.nights}` });
+      chips.push({ step: 4, label: `${t.adults} взр.${t.children ? ` + ${t.children} дет.` : ""} • ${t.stars}` });
+      if (t.installment) chips.push({ step: 5, label: "Рассрочка Kaspi / Halyk" });
+    } else if (s === "flights") {
+      const f = wizardState.flights;
+      chips.push({ step: 1, label: `${f.from} → ${f.to || "..."}` });
+      const d = f.departIso
+        ? `${formatRuDate(f.departIso)}${f.direction === "Туда и обратно" && f.returnIso ? ` – ${formatRuDate(f.returnIso)}` : ""}`
+        : f.dateQuick || "Даты уточним";
+      chips.push({ step: 2, label: d });
+      chips.push({ step: 3, label: `${f.adults} взр.${f.children ? ` + ${f.children} дет.` : ""} • ${f.cabin}` });
+    } else if (s === "visas") {
+      const v = wizardState.visas;
+      chips.push({ step: 1, label: `${v.country} • ${v.purpose}` });
+      chips.push({ step: 2, label: `${v.applicants} чел. • ${v.approxDates}` });
+    } else if (s === "insurance") {
+      const ins = wizardState.insurance;
+      chips.push({ step: 1, label: ins.country });
+      chips.push({ step: 2, label: `${ins.insuredCount} чел.${ins.activeRest ? " • Активный отдых" : ""}` });
     }
-
-    if (errors.length) {
-      const fb = $("#form-feedback");
-      if (fb) {
-        fb.className = "form-feedback is-error";
-        fb.textContent = "Пожалуйста, заполните обязательные поля перед отправкой заявки.";
-      }
-      if (firstErrorInput) firstErrorInput.focus();
-      return false;
-    }
-    return true;
+    return chips;
   }
 
   function buildWhatsAppMessage() {
-    const lines = [`Здравствуйте, ${catalog.agency.manager}! Оставляю заявку с сайта Lara Travel.`];
+    const c = wizardState.contact;
+    const fullName = [c.firstName.trim(), c.lastName.trim()].filter(Boolean).join(" ") || "Не указано";
+    const lines = [`Здравствуйте, ${catalog.agency.manager}! Заявка с сайта Lara Travel.`];
     lines.push("");
 
-    if (activeService === "tours") {
-      const city = findCity($("#tour-city").value);
-      const country = $("#tour-country").value || "Не указана";
-      const resort = $("#tour-resort").value || "Любой";
-      const flightType = $("#tour-flight-type").value;
-      const operator = $("#tour-operator").value;
-      const date = formatDateRu($("#tour-date").value) || "Гибкие даты";
-      const nights = $("#tour-nights").value;
-      const adults = Number($("#tour-adults").value || 2);
-      const children = Number($("#tour-children").value || 0);
-      const childAges = collectChildAges("#tour-child-ages-grid", children);
-      const stars = $("#tour-stars").value;
-      const meal = $("#tour-meal").value;
-      const budgetVal = $("#tour-budget").value.trim();
-      const budgetCurrency = $("#tour-currency").value;
-      const installment = $("#tour-installment").checked;
-      const firstName = $("#tour-first-name").value.trim();
-      const lastName = $("#tour-last-name").value.trim();
-      const phone = $("#tour-phone").value.trim();
-      const notes = $("#tour-notes").value.trim();
+    if (wizardState.service === "tours") {
+      const t = wizardState.tours;
+      const city = findCity(t.city);
+      const dateVal = t.dateIso ? formatRuDate(t.dateIso) : t.dateQuick || "Гибкие даты";
+      const childrenText =
+        t.children > 0
+          ? `, ${t.children} дет. (возраст: ${t.childAges.map((a) => `${a} лет`).join(", ")})`
+          : "";
+      const budgetText = t.customBudget.trim() ? t.customBudget.trim() : t.budget;
 
       lines.push("Услуга: Подбор тура");
-      lines.push(`Город вылета: ${city ? city.name : $("#tour-city").value}`);
-      lines.push(`Направление: ${country}${resort && resort !== "Любой" ? ` (${resort})` : ""}`);
-      lines.push(`Тип перелёта: ${flightType}`);
-      lines.push(`Туроператор: ${operator}`);
-      lines.push(`Дата вылета: ${date} | Ночей: ${nights}`);
-      lines.push(
-        `Туристы: ${adults} взр.${children > 0 ? `, ${children} дет. (возраст: ${childAges.join(", ")})` : ""}`
-      );
-      lines.push(`Отель: ${stars} | Питание: ${meal}`);
-      if (budgetVal) lines.push(`Бюджет: ${budgetVal} ${budgetCurrency}`);
-      lines.push(
-        `Рассрочка Kaspi (12/24 мес.) / Halyk Bank: ${installment ? "Да, нужна рассрочка" : "Не требуется"}`
-      );
-      lines.push("");
-      lines.push(`Клиент: ${[firstName, lastName].filter(Boolean).join(" ") || "Не указано"}`);
-      if (phone) lines.push(`Телефон: ${phone}`);
-      if (notes) lines.push(`Пожелания: ${notes}`);
-    } else if (activeService === "flights") {
-      const from = $("#flight-from").value.trim() || "Не указан";
-      const to = $("#flight-to").value.trim() || "Не указан";
-      const departDate = formatDateRu($("#flight-depart").value) || "Уточнить";
-      const returnDate =
-        flightRouteMode === "roundtrip"
-          ? formatDateRu($("#flight-return").value) || "Уточнить"
-          : "В одну сторону";
-      const adults = Number($("#flight-adults").value || 1);
-      const children = Number($("#flight-children").value || 0);
-      const childAges = collectChildAges("#flight-child-ages-grid", children);
-      const cabin = $("#flight-class").value;
-      const firstName = $("#flight-first-name").value.trim();
-      const lastName = $("#flight-last-name").value.trim();
-      const phone = $("#flight-phone").value.trim();
-      const notes = $("#flight-notes").value.trim();
-
+      lines.push(`Направление: ${t.country}${t.resort && t.resort !== "Любой курорт" ? ` (${t.resort})` : ""}`);
+      lines.push(`Вылет: ${city ? city.name : t.city} | Перелёт: ${t.flightType}`);
+      if (t.operator && t.operator !== "Любой") lines.push(`Туроператор РК: ${t.operator}`);
+      lines.push(`Дата: ${dateVal} | Ночей: ${t.nights}`);
+      lines.push(`Туристы: ${t.adults} взр.${childrenText}`);
+      lines.push(`Отель: ${t.stars} | Питание: ${t.meal}`);
+      if (budgetText) lines.push(`Бюджет: ${budgetText}`);
+      lines.push(`Рассрочка Kaspi (12/24 мес.) / Halyk: ${t.installment ? "Да, нужна" : "Не требуется"}`);
+    } else if (wizardState.service === "flights") {
+      const f = wizardState.flights;
+      const childrenText =
+        f.children > 0
+          ? `, ${f.children} дет. (возраст: ${f.childAges.map((a) => `${a} лет`).join(", ")})`
+          : "";
       lines.push("Услуга: Авиабилеты");
-      lines.push(`Маршрут: ${from} → ${to} (${flightRouteMode === "roundtrip" ? "Туда и обратно" : "В одну сторону"})`);
-      lines.push(`Вылет туда: ${departDate}`);
-      if (flightRouteMode === "roundtrip") lines.push(`Вылет обратно: ${returnDate}`);
-      lines.push(
-        `Пассажиры: ${adults} взр.${children > 0 ? `, ${children} дет. (возраст: ${childAges.join(", ")})` : ""}`
-      );
-      lines.push(`Класс обслуживания: ${cabin}`);
-      lines.push("");
-      lines.push(`Клиент: ${[firstName, lastName].filter(Boolean).join(" ") || "Не указано"}`);
-      if (phone) lines.push(`Телефон: ${phone}`);
-      if (notes) lines.push(`Комментарий: ${notes}`);
-    } else if (activeService === "visas") {
-      const country = $("#visa-country").value.trim() || "Не указана";
-      const purpose = $("#visa-purpose").value;
-      const dates = $("#visa-dates").value.trim() || "Уточнить";
-      const count = $("#visa-count").value || "1";
-      const ages = $("#visa-ages").value.trim() || "Уточнить";
-      const firstName = $("#visa-first-name").value.trim();
-      const lastName = $("#visa-last-name").value.trim();
-      const phone = $("#visa-phone").value.trim();
-      const notes = $("#visa-notes").value.trim();
-
+      lines.push(`Маршрут: ${f.from} → ${f.to || "Уточнить"} (${f.direction})`);
+      if (f.dateQuick) {
+        lines.push(`Даты: ${f.dateQuick}`);
+      } else {
+        lines.push(`Вылет туда: ${f.departIso ? formatRuDate(f.departIso) : "Уточнить"}`);
+        if (f.direction === "Туда и обратно") {
+          lines.push(`Вылет обратно: ${f.returnIso ? formatRuDate(f.returnIso) : "Уточнить"}`);
+        }
+      }
+      lines.push(`Пассажиры: ${f.adults} взр.${childrenText} | Класс: ${f.cabin}`);
+    } else if (wizardState.service === "visas") {
+      const v = wizardState.visas;
       lines.push("Услуга: Оформление визы");
-      lines.push(`Страна: ${country}`);
-      lines.push(`Цель поездки: ${purpose}`);
-      lines.push(`Примерные даты: ${dates}`);
-      lines.push(`Заявителей: ${count} | Возраст: ${ages}`);
-      lines.push("");
-      lines.push(`Клиент: ${[firstName, lastName].filter(Boolean).join(" ") || "Не указано"}`);
-      if (phone) lines.push(`Телефон: ${phone}`);
-      if (notes) lines.push(`Комментарий: ${notes}`);
-    } else if (activeService === "insurance") {
-      const country = $("#ins-country").value.trim() || "Не указана";
-      const startDate = formatDateRu($("#ins-start").value) || "Уточнить";
-      const endDate = formatDateRu($("#ins-end").value) || "Уточнить";
-      const count = $("#ins-count").value || "1";
-      const ages = $("#ins-ages").value.trim() || "Уточнить";
-      const firstName = $("#ins-first-name").value.trim();
-      const lastName = $("#ins-last-name").value.trim();
-      const phone = $("#ins-phone").value.trim();
-      const notes = $("#ins-notes").value.trim();
-
+      lines.push(`Страна: ${v.country || "Уточнить"} | Цель: ${v.purpose}`);
+      lines.push(`Примерные даты: ${v.approxDates || "Уточнить"}`);
+      lines.push(`Заявителей: ${v.applicants}${v.ages.trim() ? ` (возраст: ${v.ages.trim()})` : ""}`);
+    } else if (wizardState.service === "insurance") {
+      const ins = wizardState.insurance;
+      const period = ins.dateQuick
+        ? ins.dateQuick
+        : `${ins.startIso ? formatRuDate(ins.startIso) : "Уточнить"} — ${ins.endIso ? formatRuDate(ins.endIso) : "Уточнить"}`;
       lines.push("Услуга: Медицинская страховка");
-      lines.push(`Страна поездки: ${country}`);
-      lines.push(`Период: ${startDate} — ${endDate}`);
-      lines.push(`Застрахованных: ${count} | Возраст: ${ages}`);
-      lines.push(`Активный отдых / спорт: ${insuranceActiveRest}`);
-      lines.push("");
-      lines.push(`Клиент: ${[firstName, lastName].filter(Boolean).join(" ") || "Не указано"}`);
-      if (phone) lines.push(`Телефон: ${phone}`);
-      if (notes) lines.push(`Комментарий: ${notes}`);
+      lines.push(`Страна поездки: ${ins.country || "Уточнить"}`);
+      lines.push(`Период полиса: ${period}`);
+      lines.push(`Застрахованных: ${ins.insuredCount}${ins.ages.trim() ? ` (возраст: ${ins.ages.trim()})` : ""}`);
+      lines.push(`Активный отдых / спорт: ${ins.activeRest ? "Да" : "Нет"}`);
     }
+
+    lines.push("");
+    lines.push(`Клиент: ${fullName}`);
+    if (c.phone.trim()) lines.push(`Телефон: ${c.phone.trim()}`);
+    if (c.notes.trim()) lines.push(`Пожелания: ${c.notes.trim()}`);
 
     return lines.join("\n");
   }
 
-  function updateMessagePreview() {
-    const pre = $("#message-preview-pre");
+  function renderChildAgesHtml(obj, prefix) {
+    if (obj.children <= 0) return "";
+    syncChildAgesArray(obj);
+    return `
+      <div class="child-ages-panel">
+        ${obj.childAges
+          .map(
+            (age, idx) => `
+              <div class="child-age-card">
+                <div class="child-age-head">
+                  <span>Ребёнок ${idx + 1}</span>
+                  <strong>${age} ${age === 1 ? "год" : age >= 2 && age <= 4 ? "года" : "лет"}</strong>
+                </div>
+                <div class="ios-stepper" style="justify-content: space-between;">
+                  <button type="button" class="stepper-btn" data-child-step="${prefix}:${idx}:-1" ${age <= 0 ? "disabled" : ""} aria-label="Уменьшить возраст ребёнка ${idx + 1}">−</button>
+                  <span class="stepper-val">${age}</span>
+                  <button type="button" class="stepper-btn" data-child-step="${prefix}:${idx}:1" ${age >= 17 ? "disabled" : ""} aria-label="Увеличить возраст ребёнка ${idx + 1}">+</button>
+                </div>
+              </div>
+            `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  function renderContactAndSummaryHtml(extraTopHtml = "") {
+    const c = wizardState.contact;
+    const msg = buildWhatsAppMessage();
+    return `
+      ${extraTopHtml}
+      <div class="group-block">
+        <span class="group-label">Ваши контакты</span>
+        <div class="apple-input-grid">
+          <div class="apple-field">
+            <label for="wiz-first-name">Имя *</label>
+            <input type="text" id="wiz-first-name" class="apple-input ${wizardState.error && !c.firstName.trim() ? "is-invalid" : ""}" placeholder="Например: Айдана" value="${escapeHtml(c.firstName)}" />
+          </div>
+          <div class="apple-field">
+            <label for="wiz-last-name">Фамилия</label>
+            <input type="text" id="wiz-last-name" class="apple-input" placeholder="Необязательно" value="${escapeHtml(c.lastName)}" />
+          </div>
+          <div class="apple-field full">
+            <label for="wiz-phone">Телефон / WhatsApp</label>
+            <input type="tel" id="wiz-phone" class="apple-input" placeholder="+7 7XX XXX XX XX" value="${escapeHtml(c.phone)}" />
+          </div>
+          <div class="apple-field full">
+            <label for="wiz-notes">Пожелания</label>
+            <textarea id="wiz-notes" class="apple-textarea" placeholder="Первая линия, аквапарк, багаж или любые детали...">${escapeHtml(c.notes)}</textarea>
+          </div>
+        </div>
+        ${wizardState.error ? `<div class="wizard-error">${escapeHtml(wizardState.error)}</div>` : ""}
+      </div>
+
+      <div class="summary-box">
+        <span class="summary-box-title">Резюме заявки для Лауры</span>
+        <pre class="summary-pre" id="wizard-summary-pre">${escapeHtml(msg)}</pre>
+      </div>
+    `;
+  }
+
+  function renderWizardStep(direction = "forward") {
+    const total = TOTAL_STEPS[wizardState.service];
+    const step = Math.min(Math.max(1, wizardState.step), total);
+    wizardState.step = step;
+
+    // Header progress & active service tab
+    const stepLabel = $("#wizard-step-label");
+    if (stepLabel) stepLabel.textContent = `Шаг ${step} из ${total}`;
+
+    const fill = $("#wizard-progress-fill");
+    if (fill) fill.style.width = `${(step / total) * 100}%`;
+
+    $$("[data-wizard-service]").forEach((btn) => {
+      const active = btn.dataset.wizardService === wizardState.service;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+
+    // Live summary chips
+    const chipsWrap = $("#wizard-chips");
+    if (chipsWrap) {
+      const chips = buildSummaryChips();
+      chipsWrap.innerHTML = chips
+        .map(
+          (ch) =>
+            `<button type="button" class="summary-chip" data-jump-step="${ch.step}">${escapeHtml(ch.label)}</button>`
+        )
+        .join("");
+      $$("[data-jump-step]", chipsWrap).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = Number(btn.dataset.jumpStep);
+          const dir = target < wizardState.step ? "back" : "forward";
+          wizardState.step = target;
+          wizardState.error = "";
+          renderWizardStep(dir);
+        });
+      });
+    }
+
+    // Build Step Content
+    const body = $("#wizard-body");
+    let contentHtml = "";
+
+    if (wizardState.service === "tours") {
+      const t = wizardState.tours;
+      if (step === 1) {
+        const dest = findDest(t.country) || catalog.destinations[0];
+        const resorts = ["Любой курорт", ...dest.resorts];
+        contentHtml = `
+          <h2 class="step-question">Куда отправимся отдыхать?</h2>
+          <p class="step-desc">Выберите страну и, при желании, конкретный курорт.</p>
+          <div class="group-block">
+            <span class="group-label">Страна</span>
+            <div class="choice-grid">
+              ${catalog.destinations
+                .map(
+                  (d) =>
+                    `<button type="button" class="choice-pill ${t.country === d.country ? "is-selected" : ""}" data-tour-country="${escapeHtml(d.country)}">${escapeHtml(d.label)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+          <div class="group-block">
+            <span class="group-label">Курорт • ${escapeHtml(dest.country)}</span>
+            <div class="choice-grid">
+              ${resorts
+                .map(
+                  (r) =>
+                    `<button type="button" class="choice-pill ${t.resort === r ? "is-selected" : ""}" data-tour-resort="${escapeHtml(r)}">${escapeHtml(r)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      } else if (step === 2) {
+        const operators = ["Любой", ...catalog.tourOperators];
+        contentHtml = `
+          <h2 class="step-question">Откуда вылетаем и какой перелёт?</h2>
+          <p class="step-desc">Подберём оптимальные рейсы из Шымкента или Алматы.</p>
+          <div class="group-block">
+            <span class="group-label">Город вылета</span>
+            <div class="ios-segmented">
+              ${catalog.departureCities
+                .map(
+                  (c) =>
+                    `<button type="button" class="ios-seg-btn ${t.city === c.id ? "is-active" : ""}" data-tour-city="${c.id}">${escapeHtml(c.name)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+          <div class="group-block">
+            <span class="group-label">Тип перелёта</span>
+            <div class="choice-grid">
+              ${catalog.flightTypes
+                .map(
+                  (f) =>
+                    `<button type="button" class="choice-pill ${t.flightType === f.label ? "is-selected" : ""}" data-tour-flight="${escapeHtml(f.label)}">${escapeHtml(f.label)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+          <div class="group-block">
+            <span class="group-label">Туроператор РК (необязательно)</span>
+            <div class="choice-grid">
+              ${operators
+                .map(
+                  (op) =>
+                    `<button type="button" class="choice-pill ${t.operator === op ? "is-selected" : ""}" data-tour-op="${escapeHtml(op)}">${escapeHtml(op)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      } else if (step === 3) {
+        const nightsOptions = ["5–6 ночей", "7 ночей", "8–10 ночей", "11–14 ночей", "15+ ночей"];
+        contentHtml = `
+          <h2 class="step-question">Когда планируете вылет?</h2>
+          <p class="step-desc">Выберите точную дату на календаре или ориентир, а также длительность.</p>
+          <div class="group-block">
+            ${renderAppleCalendarHtml({
+              mode: "single",
+              startIso: t.dateIso,
+              endIso: "",
+              quickMode: t.dateQuick
+            })}
+          </div>
+          <div class="group-block">
+            <span class="group-label">Количество ночей</span>
+            <div class="choice-grid">
+              ${nightsOptions
+                .map(
+                  (n) =>
+                    `<button type="button" class="choice-pill ${t.nights === n ? "is-selected" : ""}" data-tour-nights="${escapeHtml(n)}">${escapeHtml(n)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      } else if (step === 4) {
+        const starOptions = ["Не важно", "3*", "4*", "5*", "5* DeLuxe"];
+        const mealOptions = [
+          "Любое",
+          "RO (без питания)",
+          "BB (завтраки)",
+          "HB (завтрак+ужин)",
+          "FB (полный пансион)",
+          "AI (всё включено)",
+          "UAI (ультра всё включено)"
+        ];
+        contentHtml = `
+          <h2 class="step-question">Кто едет и какой отель ищем?</h2>
+          <div class="group-block">
+            <div class="stepper-row">
+              <div class="stepper-info">
+                <span class="stepper-title">Взрослые</span>
+                <span class="stepper-sub">От 18 лет</span>
+              </div>
+              <div class="ios-stepper">
+                <button type="button" class="stepper-btn" data-step-count="tours:adults:-1" ${t.adults <= 1 ? "disabled" : ""} aria-label="Уменьшить количество взрослых">−</button>
+                <span class="stepper-val">${t.adults}</span>
+                <button type="button" class="stepper-btn" data-step-count="tours:adults:1" ${t.adults >= 8 ? "disabled" : ""} aria-label="Увеличить количество взрослых">+</button>
+              </div>
+            </div>
+
+            <div class="stepper-row">
+              <div class="stepper-info">
+                <span class="stepper-title">Дети</span>
+                <span class="stepper-sub">От 0 до 17 лет</span>
+              </div>
+              <div class="ios-stepper">
+                <button type="button" class="stepper-btn" data-step-count="tours:children:-1" ${t.children <= 0 ? "disabled" : ""} aria-label="Уменьшить количество детей">−</button>
+                <span class="stepper-val">${t.children}</span>
+                <button type="button" class="stepper-btn" data-step-count="tours:children:1" ${t.children >= 5 ? "disabled" : ""} aria-label="Увеличить количество детей">+</button>
+              </div>
+            </div>
+            ${renderChildAgesHtml(t, "tours")}
+          </div>
+
+          <div class="group-block">
+            <span class="group-label">Категория отеля</span>
+            <div class="choice-grid">
+              ${starOptions
+                .map(
+                  (st) =>
+                    `<button type="button" class="choice-pill ${t.stars === st ? "is-selected" : ""}" data-tour-stars="${escapeHtml(st)}">${escapeHtml(st)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+
+          <div class="group-block">
+            <span class="group-label">Питание</span>
+            <div class="choice-grid">
+              ${mealOptions
+                .map(
+                  (m) =>
+                    `<button type="button" class="choice-pill ${t.meal === m ? "is-selected" : ""}" data-tour-meal="${escapeHtml(m)}">${escapeHtml(m)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      } else if (step === 5) {
+        const budgets = ["До 500 000 ₸", "500–900 тыс. ₸", "900 тыс.–1.5 млн ₸", "1.5 млн+ ₸", "Уточним в чате"];
+        const extraTop = `
+          <h2 class="step-question">Бюджет, рассрочка и контакты</h2>
+          <div class="group-block">
+            <span class="group-label">Ориентировочный бюджет</span>
+            <div class="choice-grid">
+              ${budgets
+                .map(
+                  (b) =>
+                    `<button type="button" class="choice-pill ${t.budget === b && !t.customBudget ? "is-selected" : ""}" data-tour-budget="${escapeHtml(b)}">${escapeHtml(b)}</button>`
+                )
+                .join("")}
+            </div>
+            <input type="text" id="wiz-custom-budget" class="apple-input" placeholder="Или укажите свою сумму (например: 2 500 $)" value="${escapeHtml(t.customBudget)}" />
+          </div>
+
+          <label class="ios-toggle-row" for="wiz-installment">
+            <div>
+              <div class="stepper-title">Нужна рассрочка Kaspi (12/24 мес.) или Halyk Bank</div>
+              <div class="stepper-sub">Лаура сразу рассчитает ежемесячный платёж</div>
+            </div>
+            <input type="checkbox" id="wiz-installment" class="ios-switch" ${t.installment ? "checked" : ""} />
+          </label>
+        `;
+        contentHtml = renderContactAndSummaryHtml(extraTop);
+      }
+    } else if (wizardState.service === "flights") {
+      const f = wizardState.flights;
+      if (step === 1) {
+        const popularTo = ["Дубай", "Стамбул", "Анталья", "Астана", "Алматы", "Тбилиси", "Баку", "Пхукет"];
+        contentHtml = `
+          <h2 class="step-question">Маршрут авиаперелёта</h2>
+          <div class="group-block">
+            <span class="group-label">Направление</span>
+            <div class="ios-segmented">
+              <button type="button" class="ios-seg-btn ${f.direction === "Туда и обратно" ? "is-active" : ""}" data-flight-dir="Туда и обратно">Туда и обратно</button>
+              <button type="button" class="ios-seg-btn ${f.direction === "В одну сторону" ? "is-active" : ""}" data-flight-dir="В одну сторону">В одну сторону</button>
+            </div>
+          </div>
+          <div class="apple-input-grid">
+            <div class="apple-field">
+              <label for="wiz-flight-from">Откуда</label>
+              <input type="text" id="wiz-flight-from" class="apple-input" value="${escapeHtml(f.from)}" placeholder="Шымкент (CIT)" />
+            </div>
+            <div class="apple-field">
+              <label for="wiz-flight-to">Куда</label>
+              <input type="text" id="wiz-flight-to" class="apple-input" value="${escapeHtml(f.to)}" placeholder="Город прилёта" />
+            </div>
+          </div>
+          <div class="group-block">
+            <span class="group-label">Популярные города прилёта</span>
+            <div class="choice-grid">
+              ${popularTo
+                .map(
+                  (city) =>
+                    `<button type="button" class="choice-pill ${f.to === city ? "is-selected" : ""}" data-flight-to-chip="${escapeHtml(city)}">${escapeHtml(city)}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      } else if (step === 2) {
+        contentHtml = `
+          <h2 class="step-question">${f.direction === "Туда и обратно" ? "Выберите даты туда и обратно" : "Выберите дату вылета"}</h2>
+          <p class="step-desc">${f.direction === "Туда и обратно" ? "Нажмите сначала дату вылета, затем дату возврата." : "Отметьте нужный день на календаре."}</p>
+          <div class="group-block">
+            ${renderAppleCalendarHtml({
+              mode: f.direction === "Туда и обратно" ? "range" : "single",
+              startIso: f.departIso,
+              endIso: f.returnIso,
+              quickMode: f.dateQuick
+            })}
+          </div>
+        `;
+      } else if (step === 3) {
+        const cabins = ["Эконом", "Комфорт", "Бизнес"];
+        contentHtml = `
+          <h2 class="step-question">Пассажиры и класс перелёта</h2>
+          <div class="group-block">
+            <div class="stepper-row">
+              <div class="stepper-info">
+                <span class="stepper-title">Взрослые</span>
+                <span class="stepper-sub">От 12 лет</span>
+              </div>
+              <div class="ios-stepper">
+                <button type="button" class="stepper-btn" data-step-count="flights:adults:-1" ${f.adults <= 1 ? "disabled" : ""} aria-label="Уменьшить количество взрослых">−</button>
+                <span class="stepper-val">${f.adults}</span>
+                <button type="button" class="stepper-btn" data-step-count="flights:adults:1" ${f.adults >= 8 ? "disabled" : ""} aria-label="Увеличить количество взрослых">+</button>
+              </div>
+            </div>
+            <div class="stepper-row">
+              <div class="stepper-info">
+                <span class="stepper-title">Дети</span>
+                <span class="stepper-sub">От 0 до 11 лет</span>
+              </div>
+              <div class="ios-stepper">
+                <button type="button" class="stepper-btn" data-step-count="flights:children:-1" ${f.children <= 0 ? "disabled" : ""} aria-label="Уменьшить количество детей">−</button>
+                <span class="stepper-val">${f.children}</span>
+                <button type="button" class="stepper-btn" data-step-count="flights:children:1" ${f.children >= 5 ? "disabled" : ""} aria-label="Увеличить количество детей">+</button>
+              </div>
+            </div>
+            ${renderChildAgesHtml(f, "flights")}
+          </div>
+          <div class="group-block">
+            <span class="group-label">Класс обслуживания</span>
+            <div class="ios-segmented">
+              ${cabins
+                .map(
+                  (c) =>
+                    `<button type="button" class="ios-seg-btn ${f.cabin === c ? "is-active" : ""}" data-flight-cabin="${c}">${c}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      } else if (step === 4) {
+        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">Контакты для отправки билетов</h2>`);
+      }
+    } else if (wizardState.service === "visas") {
+      const v = wizardState.visas;
+      if (step === 1) {
+        const visaCountries = ["Шенген (Европа)", "США", "Великобритания", "Канада", "Япония", "Китай", "Индия", "Сингапур"];
+        const purposes = ["Туризм", "Бизнес", "Гостевая"];
+        contentHtml = `
+          <h2 class="step-question">В какую страну нужна виза?</h2>
+          <div class="group-block">
+            <span class="group-label">Популярные направления</span>
+            <div class="choice-grid">
+              ${visaCountries
+                .map(
+                  (c) =>
+                    `<button type="button" class="choice-pill ${v.country === c ? "is-selected" : ""}" data-visa-country="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+                )
+                .join("")}
+            </div>
+            <input type="text" id="wiz-visa-country" class="apple-input" value="${escapeHtml(v.country)}" placeholder="Или введите другую страну" />
+          </div>
+          <div class="group-block">
+            <span class="group-label">Цель поездки</span>
+            <div class="ios-segmented">
+              ${purposes
+                .map(
+                  (p) =>
+                    `<button type="button" class="ios-seg-btn ${v.purpose === p ? "is-active" : ""}" data-visa-purpose="${p}">${p}</button>`
+                )
+                .join("")}
+            </div>
+          </div>
+        `;
+      } else if (step === 2) {
+        const datePresets = ["В ближайшие 1–2 месяца", "Через 3–6 месяцев", "Срочная подача", "Пока уточняем"];
+        contentHtml = `
+          <h2 class="step-question">Сроки и состав заявителей</h2>
+          <div class="group-block">
+            <span class="group-label">Примерные даты поездки</span>
+            <div class="choice-grid">
+              ${datePresets
+                .map(
+                  (d) =>
+                    `<button type="button" class="choice-pill ${v.approxDates === d ? "is-selected" : ""}" data-visa-dates="${escapeHtml(d)}">${escapeHtml(d)}</button>`
+                )
+                .join("")}
+            </div>
+            <input type="text" id="wiz-visa-dates" class="apple-input" value="${escapeHtml(v.approxDates)}" placeholder="Например: май 2027" />
+          </div>
+          <div class="stepper-row">
+            <div class="stepper-info">
+              <span class="stepper-title">Количество заявителей</span>
+              <span class="stepper-sub">Взрослые и дети</span>
+            </div>
+            <div class="ios-stepper">
+              <button type="button" class="stepper-btn" data-step-count="visas:applicants:-1" ${v.applicants <= 1 ? "disabled" : ""} aria-label="Уменьшить количество заявителей">−</button>
+              <span class="stepper-val">${v.applicants}</span>
+              <button type="button" class="stepper-btn" data-step-count="visas:applicants:1" ${v.applicants >= 10 ? "disabled" : ""} aria-label="Увеличить количество заявителей">+</button>
+            </div>
+          </div>
+          <div class="apple-field">
+            <label for="wiz-visa-ages">Возраст заявителей</label>
+            <input type="text" id="wiz-visa-ages" class="apple-input" value="${escapeHtml(v.ages)}" placeholder="Например: 34, 31 и ребёнок 6 лет" />
+          </div>
+        `;
+      } else if (step === 3) {
+        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">Контакты для консультации по визе</h2>`);
+      }
+    } else if (wizardState.service === "insurance") {
+      const ins = wizardState.insurance;
+      if (step === 1) {
+        const insCountries = ["Шенген / Европа", "Турция", "Египет", "ОАЭ", "Таиланд", "Вьетнам", "Весь мир"];
+        contentHtml = `
+          <h2 class="step-question">Страна и даты полиса</h2>
+          <div class="group-block">
+            <div class="choice-grid">
+              ${insCountries
+                .map(
+                  (c) =>
+                    `<button type="button" class="choice-pill ${ins.country === c ? "is-selected" : ""}" data-ins-country="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+                )
+                .join("")}
+            </div>
+            <input type="text" id="wiz-ins-country" class="apple-input" value="${escapeHtml(ins.country)}" placeholder="Страна поездки" />
+          </div>
+          <div class="group-block">
+            ${renderAppleCalendarHtml({
+              mode: "range",
+              startIso: ins.startIso,
+              endIso: ins.endIso,
+              quickMode: ins.dateQuick
+            })}
+          </div>
+        `;
+      } else if (step === 2) {
+        contentHtml = `
+          <h2 class="step-question">Застрахованные и опции</h2>
+          <div class="stepper-row">
+            <div class="stepper-info">
+              <span class="stepper-title">Количество застрахованных</span>
+              <span class="stepper-sub">Полис на всю семью или 1 человека</span>
+            </div>
+            <div class="ios-stepper">
+              <button type="button" class="stepper-btn" data-step-count="insurance:insuredCount:-1" ${ins.insuredCount <= 1 ? "disabled" : ""} aria-label="Уменьшить количество застрахованных">−</button>
+              <span class="stepper-val">${ins.insuredCount}</span>
+              <button type="button" class="stepper-btn" data-step-count="insurance:insuredCount:1" ${ins.insuredCount >= 10 ? "disabled" : ""} aria-label="Увеличить количество застрахованных">+</button>
+            </div>
+          </div>
+          <div class="apple-field">
+            <label for="wiz-ins-ages">Возраст застрахованных</label>
+            <input type="text" id="wiz-ins-ages" class="apple-input" value="${escapeHtml(ins.ages)}" placeholder="Например: 35, 32, 7" />
+          </div>
+          <label class="ios-toggle-row" for="wiz-active-rest">
+            <div>
+              <div class="stepper-title">Активный отдых / спорт</div>
+              <div class="stepper-sub">Горные лыжи, дайвинг, серфинг, экскурсии</div>
+            </div>
+            <input type="checkbox" id="wiz-active-rest" class="ios-switch" ${ins.activeRest ? "checked" : ""} />
+          </label>
+        `;
+      } else if (step === 3) {
+        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">Контакты для оформления полиса</h2>`);
+      }
+    }
+
+    const animClass = direction === "back" ? "step-stage is-back" : direction === "none" ? "step-stage" : "step-stage";
+    body.innerHTML = `<div class="${animClass}">${contentHtml}</div>`;
+    if (direction === "none") {
+      body.firstElementChild.style.animation = "none";
+    }
+
+    // Footer buttons
+    const footer = $("#wizard-footer");
+    const isFinal = step === total;
+    footer.innerHTML = `
+      ${
+        step > 1
+          ? `<button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>`
+          : `<span></span>`
+      }
+      <div class="wizard-footer-right">
+        ${
+          isFinal
+            ? `
+              <button type="button" class="btn btn-glass tactile" id="wiz-copy">Скопировать заявку</button>
+              <button type="button" class="btn btn-whatsapp tactile" id="wiz-submit-wa">Отправить Лауре в WhatsApp</button>
+            `
+            : `<button type="button" class="btn btn-primary tactile" id="wiz-next">Далее</button>`
+        }
+      </div>
+    `;
+
+    bindStepInteractions(body);
+    bindFooterInteractions(isFinal);
+  }
+
+  function refreshLiveSummary() {
+    const pre = $("#wizard-summary-pre");
     if (pre) pre.textContent = buildWhatsAppMessage();
   }
 
-  function initInquiryBuilder() {
-    $$(".service-tab").forEach((btn) => {
-      btn.addEventListener("click", () => switchServiceTab(btn.dataset.tab));
-    });
-
-    const tourCountry = $("#tour-country");
-    if (tourCountry) {
-      tourCountry.addEventListener("change", () => {
-        updateTourResorts(tourCountry.value);
-        updateMessagePreview();
-      });
-    }
-
-    const nightsSelect = $("#tour-nights");
-    $$("[data-nights-preset]").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        if (nightsSelect) nightsSelect.value = pill.dataset.nightsPreset;
-        $$("[data-nights-preset]").forEach((p) => p.classList.toggle("is-active", p === pill));
-        updateMessagePreview();
-      });
-    });
-
-    const tourChildren = $("#tour-children");
-    if (tourChildren) {
-      tourChildren.addEventListener("change", () => {
-        renderChildAges(
-          Number(tourChildren.value || 0),
-          "#tour-child-ages-box",
-          "#tour-child-ages-grid",
-          "tour"
-        );
-        updateMessagePreview();
-      });
-    }
-
-    const flightChildren = $("#flight-children");
-    if (flightChildren) {
-      flightChildren.addEventListener("change", () => {
-        renderChildAges(
-          Number(flightChildren.value || 0),
-          "#flight-child-ages-box",
-          "#flight-child-ages-grid",
-          "flight"
-        );
-        updateMessagePreview();
-      });
-    }
-
-    $$("[data-route-mode]").forEach((btn) => {
+  function bindStepInteractions(body) {
+    // Tours controls
+    $$("[data-tour-country]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
-        flightRouteMode = btn.dataset.routeMode;
-        $$("[data-route-mode]").forEach((b) => b.classList.toggle("is-active", b === btn));
-        const returnField = $("#flight-return-field");
-        if (returnField) {
-          returnField.style.display = flightRouteMode === "roundtrip" ? "flex" : "none";
+        const dest = findDest(btn.dataset.tourCountry);
+        wizardState.tours.country = btn.dataset.tourCountry;
+        wizardState.tours.resort = "Любой курорт";
+        if (dest) {
+          wizardState.tours.city = dest.defaultCity;
+          wizardState.tours.flightType = dest.defaultFlight;
         }
-        updateMessagePreview();
+        renderWizardStep("none");
       });
     });
 
-    $$("[data-active-rest]").forEach((btn) => {
+    $$("[data-tour-resort]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
-        insuranceActiveRest = btn.dataset.activeRest;
-        $$("[data-active-rest]").forEach((b) => b.classList.toggle("is-active", b === btn));
-        updateMessagePreview();
+        wizardState.tours.resort = btn.dataset.tourResort;
+        wizardState.step = 2; // Natural single-choice auto-advance
+        renderWizardStep("forward");
       });
     });
 
-    const builderCard = $("#inquiry-card");
-    if (builderCard) {
-      builderCard.addEventListener("input", updateMessagePreview);
-      builderCard.addEventListener("change", updateMessagePreview);
-    }
+    $$("[data-tour-city]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.tours.city = btn.dataset.tourCity;
+        renderWizardStep("none");
+      });
+    });
 
-    const installmentCta = $("#installments-apply-btn");
-    if (installmentCta) {
-      installmentCta.addEventListener("click", () => {
-        prefillTourInquiry({ installment: true });
-        showToast("Опция рассрочки Kaspi / Halyk включена в заявке");
+    $$("[data-tour-flight]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.tours.flightType = btn.dataset.tourFlight;
+        renderWizardStep("none");
+      });
+    });
+
+    $$("[data-tour-op]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.tours.operator = btn.dataset.tourOp;
+        renderWizardStep("none");
+      });
+    });
+
+    $$("[data-tour-nights]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.tours.nights = btn.dataset.tourNights;
+        renderWizardStep("none");
+      });
+    });
+
+    $$("[data-tour-stars]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.tours.stars = btn.dataset.tourStars;
+        renderWizardStep("none");
+      });
+    });
+
+    $$("[data-tour-meal]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.tours.meal = btn.dataset.tourMeal;
+        renderWizardStep("none");
+      });
+    });
+
+    $$("[data-tour-budget]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.tours.budget = btn.dataset.tourBudget;
+        wizardState.tours.customBudget = "";
+        renderWizardStep("none");
+      });
+    });
+
+    const customBudget = $("#wiz-custom-budget", body);
+    if (customBudget) {
+      customBudget.addEventListener("input", () => {
+        wizardState.tours.customBudget = customBudget.value;
+        refreshLiveSummary();
       });
     }
 
-    const waBtn = $("#submit-whatsapp-btn");
-    if (waBtn) {
-      waBtn.addEventListener("click", () => {
-        if (!validateActiveForm()) return;
-        const text = buildWhatsAppMessage();
-        window.open(`${WA_BASE_URL}${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    const instSwitch = $("#wiz-installment", body);
+    if (instSwitch) {
+      instSwitch.addEventListener("change", () => {
+        wizardState.tours.installment = instSwitch.checked;
+        renderWizardStep("none");
+      });
+    }
 
-        const fb = $("#form-feedback");
-        if (fb) {
-          fb.className = "form-feedback is-success";
-          fb.textContent = "Открываем WhatsApp с готовой заявкой для Лауры (+7 775 541 44 48).";
+    // Flights controls
+    $$("[data-flight-dir]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.flights.direction = btn.dataset.flightDir;
+        if (wizardState.flights.direction === "В одну сторону") {
+          wizardState.flights.returnIso = "";
+        }
+        renderWizardStep("none");
+      });
+    });
+
+    const fFrom = $("#wiz-flight-from", body);
+    if (fFrom) fFrom.addEventListener("input", () => (wizardState.flights.from = fFrom.value));
+    const fTo = $("#wiz-flight-to", body);
+    if (fTo) fTo.addEventListener("input", () => (wizardState.flights.to = fTo.value));
+
+    $$("[data-flight-to-chip]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.flights.to = btn.dataset.flightToChip;
+        renderWizardStep("none");
+      });
+    });
+
+    $$("[data-flight-cabin]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.flights.cabin = btn.dataset.flightCabin;
+        renderWizardStep("none");
+      });
+    });
+
+    // Visas controls
+    $$("[data-visa-country]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.visas.country = btn.dataset.visaCountry;
+        renderWizardStep("none");
+      });
+    });
+    const vCountry = $("#wiz-visa-country", body);
+    if (vCountry) vCountry.addEventListener("input", () => (wizardState.visas.country = vCountry.value));
+
+    $$("[data-visa-purpose]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.visas.purpose = btn.dataset.visaPurpose;
+        renderWizardStep("none");
+      });
+    });
+
+    $$("[data-visa-dates]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.visas.approxDates = btn.dataset.visaDates;
+        renderWizardStep("none");
+      });
+    });
+    const vDates = $("#wiz-visa-dates", body);
+    if (vDates) vDates.addEventListener("input", () => (wizardState.visas.approxDates = vDates.value));
+    const vAges = $("#wiz-visa-ages", body);
+    if (vAges) vAges.addEventListener("input", () => (wizardState.visas.ages = vAges.value));
+
+    // Insurance controls
+    $$("[data-ins-country]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.insurance.country = btn.dataset.insCountry;
+        renderWizardStep("none");
+      });
+    });
+    const insCountry = $("#wiz-ins-country", body);
+    if (insCountry) insCountry.addEventListener("input", () => (wizardState.insurance.country = insCountry.value));
+    const insAges = $("#wiz-ins-ages", body);
+    if (insAges) insAges.addEventListener("input", () => (wizardState.insurance.ages = insAges.value));
+    const activeRest = $("#wiz-active-rest", body);
+    if (activeRest) {
+      activeRest.addEventListener("change", () => {
+        wizardState.insurance.activeRest = activeRest.checked;
+        renderWizardStep("none");
+      });
+    }
+
+    // Calendar wiring (Tours step 3, Flights step 2, Insurance step 1)
+    if (wizardState.service === "tours" && wizardState.step === 3) {
+      bindCalendarEvents(body, {
+        mode: "single",
+        onSelectDay: (iso) => {
+          wizardState.tours.dateIso = iso;
+          wizardState.tours.dateQuick = "";
+          renderWizardStep("none");
+        },
+        onSelectQuick: (label) => {
+          wizardState.tours.dateQuick = label;
+          wizardState.tours.dateIso = "";
+          renderWizardStep("none");
+        }
+      });
+    } else if (wizardState.service === "flights" && wizardState.step === 2) {
+      const isRange = wizardState.flights.direction === "Туда и обратно";
+      bindCalendarEvents(body, {
+        mode: isRange ? "range" : "single",
+        onSelectDay: (iso) => {
+          wizardState.flights.dateQuick = "";
+          if (!isRange) {
+            wizardState.flights.departIso = iso;
+          } else if (!wizardState.flights.departIso || (wizardState.flights.departIso && wizardState.flights.returnIso)) {
+            wizardState.flights.departIso = iso;
+            wizardState.flights.returnIso = "";
+          } else if (iso < wizardState.flights.departIso) {
+            wizardState.flights.departIso = iso;
+          } else {
+            wizardState.flights.returnIso = iso;
+          }
+          renderWizardStep("none");
+        },
+        onSelectQuick: (label) => {
+          wizardState.flights.dateQuick = label;
+          wizardState.flights.departIso = "";
+          wizardState.flights.returnIso = "";
+          renderWizardStep("none");
+        }
+      });
+    } else if (wizardState.service === "insurance" && wizardState.step === 1) {
+      bindCalendarEvents(body, {
+        mode: "range",
+        onSelectDay: (iso) => {
+          wizardState.insurance.dateQuick = "";
+          if (!wizardState.insurance.startIso || (wizardState.insurance.startIso && wizardState.insurance.endIso)) {
+            wizardState.insurance.startIso = iso;
+            wizardState.insurance.endIso = "";
+          } else if (iso < wizardState.insurance.startIso) {
+            wizardState.insurance.startIso = iso;
+          } else {
+            wizardState.insurance.endIso = iso;
+          }
+          renderWizardStep("none");
+        },
+        onSelectQuick: (label) => {
+          wizardState.insurance.dateQuick = label;
+          wizardState.insurance.startIso = "";
+          wizardState.insurance.endIso = "";
+          renderWizardStep("none");
         }
       });
     }
 
-    const copyBtn = $("#copy-inquiry-btn");
-    if (copyBtn) {
-      copyBtn.addEventListener("click", async () => {
-        if (!validateActiveForm()) return;
-        const text = buildWhatsAppMessage();
-        const originalLabel = copyBtn.dataset.originalLabel || copyBtn.textContent.trim();
-        copyBtn.dataset.originalLabel = originalLabel;
+    // Generic iOS Steppers
+    $$("[data-step-count]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [scopeKey, fieldKey, deltaStr] = btn.dataset.stepCount.split(":");
+        const delta = Number(deltaStr);
+        const target = wizardState[scopeKey];
+        const min = fieldKey === "children" ? 0 : 1;
+        const max = fieldKey === "children" ? 5 : fieldKey === "adults" ? 8 : 10;
+        target[fieldKey] = Math.min(max, Math.max(min, target[fieldKey] + delta));
+        if (fieldKey === "children") syncChildAgesArray(target);
+        renderWizardStep("none");
+      });
+    });
 
-        try {
-          await copyTextToClipboard(text);
-          copyBtn.textContent = "Скопировано ✓";
-          showToast("Текст заявки скопирован в буфер обмена");
-          window.setTimeout(() => {
-            copyBtn.textContent = originalLabel;
-          }, 2200);
-        } catch (err) {
-          console.error("Copy failed:", err);
-          showToast("Не удалось скопировать — откройте предпросмотр ниже");
+    // Dynamic Child Age Steppers
+    $$("[data-child-step]", body).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [scopeKey, idxStr, deltaStr] = btn.dataset.childStep.split(":");
+        const target = wizardState[scopeKey];
+        const idx = Number(idxStr);
+        const delta = Number(deltaStr);
+        target.childAges[idx] = Math.min(17, Math.max(0, target.childAges[idx] + delta));
+        renderWizardStep("none");
+      });
+    });
+
+    // Contact inputs (final step)
+    const fn = $("#wiz-first-name", body);
+    const ln = $("#wiz-last-name", body);
+    const ph = $("#wiz-phone", body);
+    const nt = $("#wiz-notes", body);
+    if (fn) {
+      fn.addEventListener("input", () => {
+        wizardState.contact.firstName = fn.value;
+        if (wizardState.error && fn.value.trim()) {
+          wizardState.error = "";
+          fn.classList.remove("is-invalid");
+          const errEl = $(".wizard-error", body);
+          if (errEl) errEl.remove();
         }
+        refreshLiveSummary();
       });
     }
-
-    updateMessagePreview();
+    if (ln) ln.addEventListener("input", () => { wizardState.contact.lastName = ln.value; refreshLiveSummary(); });
+    if (ph) ph.addEventListener("input", () => { wizardState.contact.phone = ph.value; refreshLiveSummary(); });
+    if (nt) nt.addEventListener("input", () => { wizardState.contact.notes = nt.value; refreshLiveSummary(); });
   }
 
-  /* ------------------------------------------------------------------------
-     8. Free Built-In Interactive Chat Assistant ("Чат с Лаурой • Онлайн")
-     ------------------------------------------------------------------------ */
+  function bindFooterInteractions(isFinal) {
+    const prev = $("#wiz-prev");
+    const next = $("#wiz-next");
+    const submitWa = $("#wiz-submit-wa");
+    const copyBtn = $("#wiz-copy");
 
-  function initLauraChatWidget() {
-    const launcher = $("#chat-launcher");
-    const drawer = $("#laura-chat-drawer");
-    const closeBtn = $("#chat-close-btn");
-    const resetBtn = $("#chat-reset-btn");
-    const messagesEl = $("#chat-messages");
-    const quickRepliesEl = $("#chat-quick-replies");
-    const inputForm = $("#chat-input-form");
-    const textInput = $("#chat-text-input");
-    const previewEl = $("#chat-preview-summary");
-    const waLink = $("#chat-whatsapp-link");
-    const copyBtn = $("#chat-copy-btn");
-    const openFromSearchBtn = $("#open-chat-from-search");
-
-    if (!launcher || !drawer || !messagesEl) return;
-
-    const state = {
-      step: "service",
-      service: "",
-      city: "",
-      destination: "",
-      travelers: "",
-      childAges: "",
-      installment: "",
-      freeMessages: []
-    };
-
-    function buildChatWhatsAppText() {
-      const lines = [`Здравствуйте, ${catalog.agency.manager}! Пишу из быстрого чата на сайте Lara Travel.`];
-      if (state.service) lines.push(`Услуга: ${state.service}`);
-      if (state.city) lines.push(`Город вылета: ${state.city}`);
-      if (state.destination) lines.push(`Направление: ${state.destination}`);
-      if (state.travelers) {
-        const agesPart = state.childAges ? ` (возраст детей: ${state.childAges})` : "";
-        lines.push(`Туристы: ${state.travelers}${agesPart}`);
-      }
-      if (state.installment) lines.push(`Оплата / рассрочка: ${state.installment}`);
-      if (state.freeMessages.length) {
-        lines.push(`Комментарий: ${state.freeMessages.join(" | ")}`);
-      }
-      if (lines.length === 1) {
-        lines.push("Хочу проконсультироваться по подбору тура и актуальным ценам.");
-      }
-      return lines.join("\n");
-    }
-
-    function syncChatOutputs() {
-      const text = buildChatWhatsAppText();
-      if (previewEl) previewEl.textContent = text;
-      if (waLink) waLink.href = `${WA_BASE_URL}${encodeURIComponent(text)}`;
-    }
-
-    function appendBubble(text, sender) {
-      const div = document.createElement("div");
-      div.className = `chat-bubble ${sender === "user" ? "chat-bubble-user" : "chat-bubble-bot"}`;
-      div.textContent = text;
-      messagesEl.appendChild(div);
-      messagesEl.scrollTop = messagesEl.scrollHeight;
-    }
-
-    function setQuickReplies(options) {
-      quickRepliesEl.innerHTML = "";
-      options.forEach((opt) => {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "chat-chip ripple-host";
-        btn.textContent = opt.label;
-        btn.addEventListener("click", () => opt.onClick(opt.label));
-        quickRepliesEl.appendChild(btn);
+    if (prev) {
+      prev.addEventListener("click", () => {
+        wizardState.step = Math.max(1, wizardState.step - 1);
+        wizardState.error = "";
+        renderWizardStep("back");
       });
     }
 
-    function advanceStep(nextStep) {
-      state.step = nextStep;
-      syncChatOutputs();
-
-      if (nextStep === "service") {
-        appendBubble(
-          "Здравствуйте! Я помогу собрать заявку для Лауры за 30 секунд. Выберите услугу или сразу напишите свой вопрос ниже:",
-          "bot"
-        );
-        setQuickReplies([
-          { label: "Тур", onClick: handleServiceChoice },
-          { label: "Авиабилеты", onClick: handleServiceChoice },
-          { label: "Виза", onClick: handleServiceChoice },
-          { label: "Медстраховка", onClick: handleServiceChoice }
-        ]);
-      } else if (nextStep === "city") {
-        appendBubble("Откуда планируете вылет?", "bot");
-        setQuickReplies([
-          { label: "Шымкент (CIT)", onClick: handleCityChoice },
-          { label: "Алматы (ALA)", onClick: handleCityChoice },
-          { label: "Другой город", onClick: handleCityChoice }
-        ]);
-      } else if (nextStep === "destination") {
-        const promptText =
-          state.service === "Виза"
-            ? "В какую страну нужна виза?"
-            : "Какое направление рассматриваете? Можно выбрать или написать ниже:";
-        appendBubble(promptText, "bot");
-        setQuickReplies([
-          { label: "Турция", onClick: handleDestinationChoice },
-          { label: "Египет", onClick: handleDestinationChoice },
-          { label: "ОАЭ", onClick: handleDestinationChoice },
-          { label: "Вьетнам", onClick: handleDestinationChoice },
-          { label: "Таиланд", onClick: handleDestinationChoice },
-          { label: "Мальдивы", onClick: handleDestinationChoice },
-          { label: "Грузия", onClick: handleDestinationChoice },
-          { label: "Европа / другое", onClick: handleDestinationChoice }
-        ]);
-      } else if (nextStep === "travelers") {
-        appendBubble("Сколько человек поедет?", "bot");
-        setQuickReplies([
-          { label: "2 взрослых", onClick: handleTravelersChoice },
-          { label: "2 взр. + 1 ребёнок", onClick: handleTravelersChoice },
-          { label: "2 взр. + 2 детей", onClick: handleTravelersChoice },
-          { label: "1 взрослый", onClick: handleTravelersChoice },
-          { label: "Компания 3+", onClick: handleTravelersChoice }
-        ]);
-      } else if (nextStep === "childAges") {
-        appendBubble("Укажите возраст детей (выберите или введите цифрами, например: 4 и 9 лет):", "bot");
-        setQuickReplies([
-          { label: "До 2 лет", onClick: handleChildAgesChoice },
-          { label: "3–6 лет", onClick: handleChildAgesChoice },
-          { label: "7–12 лет", onClick: handleChildAgesChoice },
-          { label: "13–17 лет", onClick: handleChildAgesChoice }
-        ]);
-      } else if (nextStep === "installment") {
-        appendBubble("Нужна ли рассрочка на оплату?", "bot");
-        setQuickReplies([
-          { label: "Kaspi 12 / 24 мес.", onClick: handleInstallmentChoice },
-          { label: "Halyk Bank", onClick: handleInstallmentChoice },
-          { label: "Оплата сразу", onClick: handleInstallmentChoice }
-        ]);
-      } else if (nextStep === "done") {
-        appendBubble(
-          "Готово! Сообщение собрано. Нажмите «Перейти в WhatsApp к Лауре», чтобы сразу получить расчёт и подборку вариантов, или допишите пожелания ниже.",
-          "bot"
-        );
-        setQuickReplies([
-          {
-            label: "Перенести в полную форму",
-            onClick: () => {
-              syncChatToMainForm();
-              toggleDrawer(false);
-            }
-          },
-          {
-            label: "Начать заново",
-            onClick: resetChat
-          }
-        ]);
-      }
+    if (next) {
+      next.addEventListener("click", () => {
+        wizardState.step = Math.min(TOTAL_STEPS[wizardState.service], wizardState.step + 1);
+        wizardState.error = "";
+        renderWizardStep("forward");
+      });
     }
 
-    function handleServiceChoice(label) {
-      state.service = label;
-      appendBubble(label, "user");
-      if (label === "Виза" || label === "Медстраховка") {
-        advanceStep("destination");
-      } else {
-        advanceStep("city");
-      }
-    }
-
-    function handleCityChoice(label) {
-      state.city = label;
-      appendBubble(label, "user");
-      advanceStep("destination");
-    }
-
-    function handleDestinationChoice(label) {
-      state.destination = label;
-      appendBubble(label, "user");
-      advanceStep("travelers");
-    }
-
-    function handleTravelersChoice(label) {
-      state.travelers = label;
-      appendBubble(label, "user");
-      if (label.includes("реб") || label.includes("дет")) {
-        advanceStep("childAges");
-      } else {
-        advanceStep("installment");
-      }
-    }
-
-    function handleChildAgesChoice(label) {
-      state.childAges = label;
-      appendBubble(label, "user");
-      advanceStep("installment");
-    }
-
-    function handleInstallmentChoice(label) {
-      state.installment = label;
-      appendBubble(label, "user");
-      advanceStep("done");
-    }
-
-    function syncChatToMainForm() {
-      const tabMap = {
-        "Тур": "tours",
-        "Авиабилеты": "flights",
-        "Виза": "visas",
-        "Медстраховка": "insurance"
-      };
-      const tab = tabMap[state.service] || "tours";
-      switchServiceTab(tab);
-
-      if (tab === "tours") {
-        if (state.city.includes("CIT")) $("#tour-city").value = "CIT";
-        if (state.city.includes("ALA")) $("#tour-city").value = "ALA";
-        const matchedDest = findDestinationByCountry(state.destination);
-        if (matchedDest) {
-          $("#tour-country").value = matchedDest.country;
-          updateTourResorts(matchedDest.country);
+    if (submitWa) {
+      submitWa.addEventListener("click", () => {
+        if (!wizardState.contact.firstName.trim()) {
+          wizardState.error = "Пожалуйста, укажите ваше имя перед отправкой";
+          renderWizardStep("none");
+          const fn = $("#wiz-first-name");
+          if (fn) fn.focus();
+          return;
         }
-        if (state.installment.includes("Kaspi") || state.installment.includes("Halyk")) {
-          $("#tour-installment").checked = true;
-        }
-        if (state.freeMessages.length) {
-          $("#tour-notes").value = state.freeMessages.join(". ");
-        }
-      } else if (tab === "flights" && state.destination) {
-        $("#flight-to").value = state.destination;
-      } else if (tab === "visas" && state.destination) {
-        $("#visa-country").value = state.destination;
-      } else if (tab === "insurance" && state.destination) {
-        $("#ins-country").value = state.destination;
-      }
-
-      updateMessagePreview();
-      const card = $("#inquiry-card");
-      if (card) {
-        card.scrollIntoView({ behavior: "smooth", block: "start" });
-        card.classList.add("is-highlighted");
-        window.setTimeout(() => card.classList.remove("is-highlighted"), 1600);
-      }
-      showToast("Данные из чата перенесены в форму заявки");
+        const msg = buildWhatsAppMessage();
+        window.open(`${WA_BASE_URL}${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+        showToast("Открываем WhatsApp с готовой заявкой для Лауры");
+      });
     }
 
-    function resetChat() {
-      state.step = "service";
-      state.service = "";
-      state.city = "";
-      state.destination = "";
-      state.travelers = "";
-      state.childAges = "";
-      state.installment = "";
-      state.freeMessages = [];
-      messagesEl.innerHTML = "";
-      advanceStep("service");
-    }
-
-    function toggleDrawer(forceOpen) {
-      const willOpen = typeof forceOpen === "boolean" ? forceOpen : !drawer.classList.contains("is-open");
-      drawer.classList.toggle("is-open", willOpen);
-      drawer.setAttribute("aria-hidden", String(!willOpen));
-      launcher.setAttribute("aria-expanded", String(willOpen));
-      if (willOpen && textInput) {
-        window.setTimeout(() => textInput.focus(), 220);
-      }
-    }
-
-    launcher.addEventListener("click", () => toggleDrawer());
-    if (closeBtn) closeBtn.addEventListener("click", () => toggleDrawer(false));
-    if (resetBtn) resetBtn.addEventListener("click", resetChat);
-
-    if (openFromSearchBtn) {
-      openFromSearchBtn.addEventListener("click", () => {
-        if (explorerState.city !== "all") {
-          const c = findCity(explorerState.city);
-          if (c) state.city = c.name;
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        if (!wizardState.contact.firstName.trim()) {
+          wizardState.error = "Укажите ваше имя, чтобы скопировать полную заявку";
+          renderWizardStep("none");
+          const fn = $("#wiz-first-name");
+          if (fn) fn.focus();
+          return;
         }
-        if (explorerState.country !== "all") {
-          const d = findDestinationById(explorerState.country);
-          if (d) state.destination = d.country;
+        try {
+          await copyClipboard(buildWhatsAppMessage());
+          copyBtn.textContent = "Скопировано ✓";
+          showToast("Заявка скопирована в буфер обмена");
+          window.setTimeout(() => {
+            if (copyBtn) copyBtn.textContent = "Скопировать заявку";
+          }, 2200);
+        } catch (err) {
+          console.error(err);
         }
-        syncChatOutputs();
-        toggleDrawer(true);
+      });
+    }
+  }
+
+  function initWizardShell() {
+    const backdrop = $("#wizard-backdrop");
+    const closeBtn = $("#wizard-close");
+
+    if (closeBtn) closeBtn.addEventListener("click", closeWizard);
+    if (backdrop) {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeWizard();
       });
     }
 
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && drawer.classList.contains("is-open")) {
-        toggleDrawer(false);
-      }
+      if (e.key === "Escape" && wizardState.isOpen) closeWizard();
     });
 
-    if (inputForm && textInput) {
-      inputForm.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const val = textInput.value.trim();
-        if (!val) return;
-        textInput.value = "";
-        appendBubble(val, "user");
-
-        if (state.step === "childAges") {
-          state.childAges = val;
-          advanceStep("installment");
-        } else if (state.step === "destination") {
-          state.destination = val;
-          advanceStep("travelers");
-        } else {
-          state.freeMessages.push(val);
-          syncChatOutputs();
-          appendBubble(
-            "Записала! Вы можете нажать «Перейти в WhatsApp к Лауре» прямо сейчас или уточнить ещё детали.",
-            "bot"
-          );
-        }
+    $$("[data-wizard-service]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        wizardState.service = btn.dataset.wizardService;
+        wizardState.step = 1;
+        wizardState.error = "";
+        renderWizardStep("forward");
       });
-    }
-
-    if (copyBtn) {
-      copyBtn.addEventListener("click", async () => {
-        const text = buildChatWhatsAppText();
-        try {
-          await copyTextToClipboard(text);
-          copyBtn.textContent = "Скопировано ✓";
-          showToast("Сообщение из чата скопировано");
-          window.setTimeout(() => {
-            copyBtn.textContent = "Скопировать";
-          }, 2000);
-        } catch (err) {
-          console.error("Chat copy failed:", err);
-        }
-      });
-    }
-
-    resetChat();
+    });
   }
 
   /* ------------------------------------------------------------------------
@@ -1443,11 +1595,8 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     initTheme();
+    renderMainSections();
     initChrome();
-    initTourvisor();
-    populateSharedCatalogUI();
-    initExplorerAndHeroSearch();
-    initInquiryBuilder();
-    initLauraChatWidget();
+    initWizardShell();
   });
 })();
