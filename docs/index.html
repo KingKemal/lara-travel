@@ -2,7 +2,7 @@
 <html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>Lara Travel — Турагентство в Шымкенте | Туры, авиабилеты, визы и страховки</title>
   <meta
     name="description"
@@ -408,8 +408,11 @@
        Zero native <select>, zero native <input type="date">
        ====================================================================== -->
   <div class="wizard-backdrop" id="wizard-backdrop" aria-hidden="true">
-    <div class="wizard-sheet" role="dialog" aria-modal="true" aria-labelledby="wizard-step-label">
-      <div class="wizard-top">
+    <div class="wizard-sheet" id="wizard-sheet" role="dialog" aria-modal="true" aria-labelledby="wizard-step-label">
+      <div class="wizard-top" id="wizard-top">
+        <div class="sheet-handle-wrap" aria-hidden="true">
+          <span class="sheet-handle"></span>
+        </div>
         <div class="wizard-bar">
           <span class="wizard-step-label" id="wizard-step-label">Шаг 1 из 5</span>
           <button type="button" class="wizard-close" id="wizard-close" aria-label="Закрыть мастер подбора">

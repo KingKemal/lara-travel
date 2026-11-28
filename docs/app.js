@@ -571,13 +571,20 @@
       backdrop.classList.add("is-open");
       backdrop.setAttribute("aria-hidden", "false");
     }
-    document.body.classList.add("modal-open");
+    if (!document.body.classList.contains("modal-open")) {
+      wizardState._scrollY = window.scrollY;
+      document.body.classList.add("modal-open");
+    }
     renderWizardStep("forward");
+    const body = $("#wizard-body");
+    if (body) body.scrollTop = 0;
   }
 
   function closeWizard() {
     wizardState.isOpen = false;
     const backdrop = $("#wizard-backdrop");
+    const sheet = $("#wizard-sheet");
+    if (sheet) sheet.style.transform = "";
     if (backdrop) {
       backdrop.classList.remove("is-open");
       backdrop.setAttribute("aria-hidden", "true");
@@ -1578,6 +1585,51 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && wizardState.isOpen) closeWizard();
     });
+
+    // Native-style iOS swipe-down to dismiss on the sheet header
+    const sheet = $("#wizard-sheet");
+    const topBar = $("#wizard-top");
+    if (sheet && topBar) {
+      let startY = 0;
+      let dragY = 0;
+      let dragging = false;
+
+      topBar.addEventListener(
+        "touchstart",
+        (e) => {
+          if (window.innerWidth > 767 || e.target.closest("button")) return;
+          startY = e.touches[0].clientY;
+          dragY = 0;
+          dragging = true;
+          sheet.style.transition = "none";
+        },
+        { passive: true }
+      );
+
+      topBar.addEventListener(
+        "touchmove",
+        (e) => {
+          if (!dragging) return;
+          dragY = Math.max(0, e.touches[0].clientY - startY);
+          sheet.style.transform = `translateY(${dragY}px)`;
+        },
+        { passive: true }
+      );
+
+      const finishDrag = () => {
+        if (!dragging) return;
+        dragging = false;
+        sheet.style.transition = "";
+        if (dragY > 95) {
+          closeWizard();
+        } else {
+          sheet.style.transform = "";
+        }
+      };
+
+      topBar.addEventListener("touchend", finishDrag, { passive: true });
+      topBar.addEventListener("touchcancel", finishDrag, { passive: true });
+    }
 
     $$("[data-wizard-service]").forEach((btn) => {
       btn.addEventListener("click", () => {
