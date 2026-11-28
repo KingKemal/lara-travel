@@ -1,23 +1,14 @@
-# Lara Travel — Apple Liquid Glass Website (Shymkent, Kazakhstan)
+# Lara Travel — Apple Liquid Glass Website & Admin Cabinet (Shymkent, Kazakhstan)
 
-Ultra-clean, clutter-free static website for **Lara Travel** (Shymkent, BC Altura, Office 105) published on GitHub Pages from `/docs`.
+Static, mobile-native website and manager cabinet for **Lara Travel** (Shymkent, BC Altura, Office 105), published on GitHub Pages from `/docs`.
 
 ## Architecture
 
-- **4 Floating Liquid Glass Sections**:
-  1. **Floating Glass Header** (logo, 3 nav links, iOS Day/Night toggle, WhatsApp pill).
-  2. **Clean Hero + 4 Service Cards + Interactive Country Launcher** (8 top countries + expandable 16 destinations).
-  3. **Curated Hot Tours** (strictly 4 cards with local photography and 1-click launch into the wizard).
-  4. **Apple-Style Bento Grid** (Kaspi 12/24 & Halyk Bank installments, KZ tour operators, Shymkent office contacts, verified 5.0 2GIS card).
-- **Floating Step-by-Step Interactive Wizard**:
-  - Conversational iOS/macOS modal sheet supporting **Туры**, **Авиабилеты**, **Визы**, and **Медстраховка**.
-  - Custom Apple Calendar component (single date & range), iOS segmented controls, iOS steppers with dynamic child age pickers, iOS toggle switches, live summary chips, and direct WhatsApp (`+7 775 541 44 48`) + 1-click Copy delivery.
-  - Zero native `<select>`, zero native `<input type="date">`, zero emoji chrome, zero external image hotlinks.
-
-## Updating Data & Custom Logo (`docs/data/catalog.js`)
-
-Edit `docs/data/catalog.js` to update:
-- `hotOffers` (the 4 curated hot tour cards),
-- `destinations` (all 16 countries, resorts, default city & flight types),
-- `tourOperators` and `departureCities`,
-- `agency.customLogoPath`: place your logo file at `docs/assets/logo.jpg` and set `customLogoPath: "assets/logo.jpg"`.
+- **Customer Site (`docs/index.html`)**:
+  - 4 clean Apple Liquid Glass sections (Header, Hero + Services + Country Launcher, Hot Tours, Bento Grid with Kaspi/Halyk, KZ operators, Office & 2GIS 5.0).
+  - Step-by-Step Interactive Wizard (iOS bottom sheet on mobile, custom Apple Calendar, iOS steppers + dynamic child ages, live matching against Laura's tours in `docs/data/content.json`).
+- **Central Content Store (`docs/data/content.json`)**:
+  - Holds editable agency `settings` and structured `tours` (active status, hot status, hotel, stars, meal, flight type, dates, nights, price, promo badge, image).
+- **Manager Cabinet (`docs/admin.html`)**:
+  - Draft login gate (`admin` / `admin` in `sessionStorage`), 3 tabs (**Туры и акции**, **Данные сайта**, **Публикация**).
+  - Supports instant local draft preview (`localStorage`), JSON download, and 1-click live publishing to GitHub Pages via GitHub Contents API using a browser-local Fine-Grained Personal Access Token (never stored in the repository).

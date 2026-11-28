@@ -104,12 +104,13 @@
           target="_blank"
           rel="noopener noreferrer"
           class="wa-pill tactile"
+          id="header-wa-link"
           aria-label="Написать Лауре в WhatsApp"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.91c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.88 11.88 0 0 0 5.73 1.46h.01c6.57 0 11.92-5.34 11.92-11.91 0-3.18-1.24-6.17-3.47-8.41Zm-8.46 18.3h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.52-5.23c0-5.46 4.45-9.9 9.93-9.9 2.65 0 5.14 1.03 7.01 2.91a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.86-9.91 9.86Zm5.44-7.42c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.08-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
           </svg>
-          <span class="wa-pill-text">+7 775 541 44 48</span>
+          <span class="wa-pill-text" data-setting="phoneDisplay">+7 775 541 44 48</span>
         </a>
       </div>
     </header>
@@ -128,12 +129,12 @@
         <div class="hero-header reveal">
           <span class="hero-eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК
+            <span data-setting="promoBanner">Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК</span>
           </span>
-          <h1 class="hero-title">
+          <h1 class="hero-title" data-setting="tagline">
             Отдых, который собирается <span class="hero-accent">за минуту</span>
           </h1>
-          <p class="hero-subtitle">
+          <p class="hero-subtitle" data-setting="subtitle">
             Выберите услугу или страну — пошаговый мастер соберёт заявку для Лауры с точными параметрами и рассрочкой.
           </p>
         </div>
@@ -266,8 +267,8 @@
           <!-- Bento 1: Kaspi & Halyk Installments -->
           <article class="bento-card bento-installment bento-span-7 glass-card sheen reveal">
             <span class="bento-kicker">Рассрочка без переплаты</span>
-            <h3 class="bento-title">Kaspi Bank (12 / 24 мес.) и Halyk Bank</h3>
-            <p class="bento-text">
+            <h3 class="bento-title" data-setting="installmentsTitle">Kaspi Bank (12 / 24 мес.) и Halyk Bank</h3>
+            <p class="bento-text" data-setting="installmentsText">
               Оформляем пакетные туры в рассрочку онлайн или в офисе за несколько минут — удобно для раннего бронирования и горящих вылетов.
             </p>
             <div class="bank-pills">
@@ -312,8 +313,8 @@
                   <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 </span>
                 <div>
-                  <div class="contact-val">г. Шымкент, пр. Тауке хана 92, БЦ Altura, 1 этаж, офис 105</div>
-                  <div class="contact-meta">Аль-Фарабийский район</div>
+                  <div class="contact-val" data-setting="address">г. Шымкент, пр. Тауке хана 92, БЦ Altura, 1 этаж, офис 105</div>
+                  <div class="contact-meta" data-setting="district">Аль-Фарабийский район</div>
                 </div>
               </div>
 
@@ -322,8 +323,8 @@
                   <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M12 7v5l3.5 2"/></svg>
                 </span>
                 <div>
-                  <div class="contact-val">Пн–Сб 10:00–19:00, перерыв 13:00–14:00</div>
-                  <div class="contact-meta">Воскресенье — выходной • Онлайн ежедневно</div>
+                  <div class="contact-val" data-setting="hours">Пн–Сб 10:00–19:00, перерыв 13:00–14:00</div>
+                  <div class="contact-meta" data-setting="hoursNote">Воскресенье — выходной • Онлайн ежедневно</div>
                 </div>
               </div>
 
@@ -332,8 +333,8 @@
                   <svg viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 </span>
                 <div>
-                  <div class="contact-val"><a href="tel:+77755414448">+7 775 541 44 48</a></div>
-                  <div class="contact-meta">WhatsApp и звонки • <a href="mailto:Laratravel@mail.ru">Laratravel@mail.ru</a></div>
+                  <div class="contact-val"><a href="tel:+77755414448" id="contact-phone-link" data-setting="phoneDisplay">+7 775 541 44 48</a></div>
+                  <div class="contact-meta">WhatsApp и звонки • <a href="mailto:Laratravel@mail.ru" id="contact-email-link" data-setting="email">Laratravel@mail.ru</a></div>
                 </div>
               </div>
             </div>
@@ -345,7 +346,7 @@
             <h3 class="bento-title">Высокий рейтинг клиентов</h3>
 
             <div class="twogis-score-row">
-              <div class="twogis-num">5.0</div>
+              <div class="twogis-num" data-setting="twoGisRating">5.0</div>
               <div>
                 <div class="svg-stars" aria-label="Рейтинг 5 из 5">
                   <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
@@ -354,13 +355,13 @@
                   <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
                   <svg viewBox="0 0 24 24"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
                 </div>
-                <div class="contact-meta"><strong>94 оценки</strong> • <strong>90 отзывов</strong> в 2GIS</div>
+                <div class="contact-meta" id="twogis-counts"><strong>94 оценки</strong> • <strong>90 отзывов</strong> в 2GIS</div>
               </div>
             </div>
 
             <blockquote class="twogis-quote">
-              «Лаура отзывчивый доброжелательный менеджер, всегда находится на связи, неоднократно ездили отдыхать с ней. Благодарю!»
-              <footer>— Aygul Esengeldieva, отзыв в 2GIS (28 января 2026)</footer>
+              <span id="twogis-quote-text">«Лаура отзывчивый доброжелательный менеджер, всегда находится на связи, неоднократно ездили отдыхать с ней. Благодарю!»</span>
+              <footer id="twogis-quote-author">— Aygul Esengeldieva, отзыв в 2GIS (28 января 2026)</footer>
             </blockquote>
 
             <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px;">
@@ -369,6 +370,7 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 class="btn btn-primary tactile"
+                id="twogis-main-link"
               >
                 Отзывы и маршрут в 2GIS
               </a>
@@ -384,18 +386,27 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <span>© 2026 Lara Travel, Шымкент • пр. Тауке хана 92, БЦ Altura, оф. 105</span>
+      <span id="footer-copy-address">© 2026 Lara Travel, Шымкент • пр. Тауке хана 92, БЦ Altura, оф. 105</span>
       <div class="footer-links">
-        <a href="tel:+77755414448">+7 775 541 44 48</a>
-        <a href="mailto:Laratravel@mail.ru">Laratravel@mail.ru</a>
+        <a href="tel:+77755414448" id="footer-phone-link">+7 775 541 44 48</a>
+        <a href="mailto:Laratravel@mail.ru" id="footer-email-link">Laratravel@mail.ru</a>
         <a
           href="https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16"
           target="_blank"
           rel="noopener noreferrer"
+          id="footer-2gis-link"
         >2GIS</a>
+        <a href="admin.html" class="footer-admin-link">Кабинет</a>
       </div>
     </div>
   </footer>
+
+  <!-- Subtle Draft Preview Banner (shown ONLY when local admin draft overrides exist) -->
+  <div class="draft-pill" id="draft-preview-pill" role="status" aria-live="polite" style="display: none;">
+    <span>Режим предпросмотра черновика</span>
+    <a href="admin.html" class="draft-pill-link">Кабинет</a>
+    <button type="button" class="draft-pill-btn" id="draft-clear-btn">Сбросить</button>
+  </div>
 
   <!-- Single Discreet Floating Wizard Launcher -->
   <button type="button" class="floating-launcher tactile" id="floating-launcher">

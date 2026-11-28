@@ -1,15 +1,13 @@
 /**
- * Lara Travel — Apple Liquid Glass Interactive Experience & Step-by-Step Wizard
+ * Lara Travel — Apple Liquid Glass Site + Live content.json & Smart Tour Matching
  * Zero native <select>, zero native <input type="date">, zero emojis in UI chrome.
  *
- * Modules:
- * 1. Day / Night Theme Switcher (prefers-color-scheme + localStorage)
- * 2. Cursor-Following Specular Sheen & Scroll Reveal (reduced-motion safe)
- * 3. Hero Country Launcher (8 featured + expandable 16), Hot 4 Cards & Bento Operators
- * 4. Custom Apple Calendar Component (single date & range selection)
- * 5. Step-by-Step Interactive Wizard Modal Sheet (Туры, Авиабилеты, Визы, Медстраховка)
- *    with live summary chips, iOS steppers + dynamic child ages, iOS toggles,
- *    and WhatsApp (+7 775 541 44 48) + 1-click Copy delivery
+ * Data Flow:
+ * 1. Fetches `data/content.json?v=<timestamp>` for live settings & Laura's tours.
+ * 2. Overlays local admin draft from `localStorage` (`lara_travel_content_draft_v1`)
+ *    if present, displaying a subtle dismissible preview pill.
+ * 3. Renders Hot Tours (`active && isHot`) and live matching tours inside the
+ *    Step-by-Step Interactive Wizard ("Подходящие предложения от Лауры").
  */
 
 (function () {
@@ -22,7 +20,7 @@
   }
 
   const STORAGE_THEME_KEY = "lara_travel_theme";
-  const WA_BASE_URL = `https://wa.me/${catalog.agency.whatsappNumber}?text=`;
+  const DRAFT_STORAGE_KEY = "lara_travel_content_draft_v1";
   const REDUCED_MOTION =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const FINE_POINTER =
@@ -33,6 +31,38 @@
     "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
   ];
   const WEEKDAYS_RU = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+  // Live merged site content (hydrated from data/content.json + optional local draft)
+  let siteContent = {
+    settings: {
+      agencyName: catalog.agency.name,
+      manager: catalog.agency.manager,
+      promoBanner: "Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК",
+      tagline: "Отдых, который собирается за минуту",
+      subtitle:
+        "Выберите услугу или страну — пошаговый мастер соберёт заявку для Лауры с точными параметрами и рассрочкой.",
+      phoneDisplay: catalog.agency.phoneDisplay,
+      whatsappNumber: catalog.agency.whatsappNumber,
+      email: catalog.agency.email,
+      address: catalog.agency.address,
+      district: "Аль-Фарабийский район",
+      hours: catalog.agency.hours,
+      hoursNote: catalog.agency.hoursNote,
+      installmentsTitle: "Kaspi Bank (12 / 24 мес.) и Halyk Bank",
+      installmentsText:
+        "Оформляем пакетные туры в рассрочку онлайн или в офисе за несколько минут — удобно для раннего бронирования и горящих вылетов.",
+      twoGisRating: catalog.agency.twoGisRating,
+      twoGisRatingsCount: catalog.agency.twoGisRatingsCount,
+      twoGisReviewsCount: catalog.agency.twoGisReviewsCount,
+      twoGisUrl: catalog.agency.twoGisUrl,
+      twoGisQuote:
+        "Лаура отзывчивый доброжелательный менеджер, всегда находится на связи, неоднократно ездили отдыхать с ней. Благодарю!",
+      twoGisQuoteAuthor: "Aygul Esengeldieva, отзыв в 2GIS (28 января 2026)"
+    },
+    tours: []
+  };
+
+  let hasLocalDraft = false;
 
   function $(sel, scope = document) {
     return scope.querySelector(sel);
@@ -48,6 +78,17 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+  }
+
+  function formatPrice(amount, currency = "₸") {
+    const num = Number(amount);
+    if (!Number.isFinite(num) || num <= 0) return "по запросу";
+    return `${num.toLocaleString("ru-RU")} ${currency}`;
+  }
+
+  function getWaBaseUrl() {
+    const num = String((siteContent.settings && siteContent.settings.whatsappNumber) || "77755414448").replace(/\D/g, "");
+    return `https://wa.me/${num || "77755414448"}?text=`;
   }
 
   function pad2(n) {
@@ -100,6 +141,149 @@
 
   function findCity(id) {
     return catalog.departureCities.find((c) => c.id === id);
+  }
+
+  function extractCityId(cityStr) {
+    if (!cityStr) return "CIT";
+    if (cityStr.includes("ALA") || cityStr.includes("Алматы")) return "ALA";
+    return "CIT";
+  }
+
+  /* ------------------------------------------------------------------------
+     0. Load content.json + Overlay Local Draft from Admin Cabinet
+     ------------------------------------------------------------------------ */
+
+  async function loadSiteContent() {
+    try {
+      const res = await fetch(`data/content.json?v=${Date.now()}`, { cache: "no-store" });
+      if (res.ok) {
+        const remote = await res.json();
+        if (remote && typeof remote === "object") {
+          if (remote.settings) Object.assign(siteContent.settings, remote.settings);
+          if (Array.isArray(remote.tours)) siteContent.tours = remote.tours;
+        }
+      }
+    } catch (err) {
+      console.warn("Could not fetch data/content.json, falling back to catalog defaults:", err);
+    }
+
+    // Fallback to catalog.hotOffers if content.json had no tours
+    if (!siteContent.tours.length && Array.isArray(catalog.hotOffers)) {
+      siteContent.tours = catalog.hotOffers.map((o) => ({
+        id: o.id,
+        active: true,
+        isHot: true,
+        country: o.country,
+        resort: o.resort,
+        departureCity: o.cityLabel,
+        season: o.seasonLabel,
+        flightType: o.flightType,
+        operator: "Selfie Travel",
+        title: `${o.country} • ${o.resort}`,
+        hotelName: `Отель ${o.hotelCategory}`,
+        hotelStars: o.hotelCategory,
+        meal: o.meal,
+        dateFrom: "По запросу",
+        nights: parseInt(o.nights, 10) || 7,
+        price: parseInt(String(o.priceFrom).replace(/\D/g, ""), 10) || 350000,
+        currency: "₸",
+        promoBadge: "Горящий",
+        description: o.priceNote,
+        image: o.image
+      }));
+    }
+
+    // Check for local admin draft override in localStorage
+    try {
+      const rawDraft = window.localStorage.getItem(DRAFT_STORAGE_KEY);
+      if (rawDraft) {
+        const parsed = JSON.parse(rawDraft);
+        if (parsed && typeof parsed === "object") {
+          if (parsed.settings) Object.assign(siteContent.settings, parsed.settings);
+          if (Array.isArray(parsed.tours)) siteContent.tours = parsed.tours;
+          hasLocalDraft = true;
+        }
+      }
+    } catch (e) {
+      console.warn("Invalid draft in localStorage ignored.");
+    }
+  }
+
+  function applySettingsToDom() {
+    const s = siteContent.settings;
+    $$("[data-setting]").forEach((el) => {
+      const key = el.dataset.setting;
+      if (s[key] === undefined || s[key] === null) return;
+      if (key === "tagline") {
+        const words = String(s.tagline).trim().split(" ");
+        if (words.length > 2) {
+          const tail = words.slice(-2).join(" ");
+          const head = words.slice(0, -2).join(" ");
+          el.innerHTML = `${escapeHtml(head)} <span class="hero-accent">${escapeHtml(tail)}</span>`;
+        } else {
+          el.textContent = s.tagline;
+        }
+      } else {
+        el.textContent = String(s[key]);
+      }
+    });
+
+    const cleanPhone = String(s.whatsappNumber || "77755414448").replace(/\D/g, "");
+    const telHref = `tel:+${cleanPhone}`;
+    const waHref = `${getWaBaseUrl()}${encodeURIComponent(`Здравствуйте, ${s.manager || "Лаура"}! Хочу подобрать тур.`)}`;
+
+    const headerWa = $("#header-wa-link");
+    if (headerWa) headerWa.href = waHref;
+
+    const cPhone = $("#contact-phone-link");
+    const fPhone = $("#footer-phone-link");
+    if (cPhone) cPhone.href = telHref;
+    if (fPhone) {
+      fPhone.href = telHref;
+      fPhone.textContent = s.phoneDisplay;
+    }
+
+    const cEmail = $("#contact-email-link");
+    const fEmail = $("#footer-email-link");
+    if (cEmail) cEmail.href = `mailto:${s.email}`;
+    if (fEmail) {
+      fEmail.href = `mailto:${s.email}`;
+      fEmail.textContent = s.email;
+    }
+
+    const countsEl = $("#twogis-counts");
+    if (countsEl) {
+      countsEl.innerHTML = `<strong>${escapeHtml(s.twoGisRatingsCount)} оценки</strong> • <strong>${escapeHtml(s.twoGisReviewsCount)} отзывов</strong> в 2GIS`;
+    }
+
+    const quoteText = $("#twogis-quote-text");
+    const quoteAuthor = $("#twogis-quote-author");
+    if (quoteText) quoteText.textContent = `«${s.twoGisQuote}»`;
+    if (quoteAuthor) quoteAuthor.textContent = `— ${s.twoGisQuoteAuthor}`;
+
+    const gisMain = $("#twogis-main-link");
+    const gisFooter = $("#footer-2gis-link");
+    if (gisMain && s.twoGisUrl) gisMain.href = s.twoGisUrl;
+    if (gisFooter && s.twoGisUrl) gisFooter.href = s.twoGisUrl;
+
+    const footerAddr = $("#footer-copy-address");
+    if (footerAddr) {
+      footerAddr.textContent = `© 2026 ${s.agencyName}, Шымкент • ${s.address}`;
+    }
+
+    // Show subtle draft preview pill ONLY when local draft overrides exist
+    const draftPill = $("#draft-preview-pill");
+    const clearBtn = $("#draft-clear-btn");
+    if (draftPill) {
+      draftPill.style.display = hasLocalDraft ? "inline-flex" : "none";
+    }
+    if (clearBtn && !clearBtn.dataset.bound) {
+      clearBtn.dataset.bound = "1";
+      clearBtn.addEventListener("click", () => {
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        window.location.reload();
+      });
+    }
   }
 
   /* ------------------------------------------------------------------------
@@ -156,8 +340,8 @@
     });
   }
 
-  function initChrome() {
-    const reveals = $$(".reveal");
+  function observeReveals(scope = document) {
+    const reveals = $$(".reveal:not(.is-visible)", scope);
     if ("IntersectionObserver" in window && !REDUCED_MOTION) {
       const io = new IntersectionObserver(
         (entries) => {
@@ -168,12 +352,16 @@
             }
           });
         },
-        { threshold: 0.08, rootMargin: "0px 0px -20px 0px" }
+        { threshold: 0.06, rootMargin: "0px 0px -16px 0px" }
       );
       reveals.forEach((el) => io.observe(el));
     } else {
       reveals.forEach((el) => el.classList.add("is-visible"));
     }
+  }
+
+  function initChrome() {
+    observeReveals();
 
     const customLogo = catalog.agency.customLogoPath && catalog.agency.customLogoPath.trim();
     if (customLogo) {
@@ -195,11 +383,92 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Main Page Rendering (Hero Country Tiles, 4 Hot Cards, Bento Operators)
+     3. Render Country Tiles, Dynamic Hot Tours & Bento Operators
      ------------------------------------------------------------------------ */
 
+  function renderHotTours() {
+    const hotGrid = $("#hot-grid");
+    if (!hotGrid) return;
+
+    const hotList = (siteContent.tours || [])
+      .filter((t) => t.active && t.isHot)
+      .slice(0, 6);
+
+    if (!hotList.length) {
+      hotGrid.innerHTML = `
+        <div class="glass-card" style="padding: 24px; grid-column: 1 / -1;">
+          <div style="font-weight: 700; margin-bottom: 6px;">Горящие предложения обновляются</div>
+          <div style="font-size: 14px; color: var(--text-secondary);">Оставьте заявку в мастере — Лаура пришлёт актуальные горящие вылеты на сегодня.</div>
+        </div>
+      `;
+      return;
+    }
+
+    hotGrid.innerHTML = hotList
+      .map((tour, idx) => {
+        const badgeTone = String(tour.flightType || "").toLowerCase().includes("чартер") ? "accent" : "teal";
+        const nightsText = tour.nights ? `${tour.nights} ноч.` : "";
+        const datePart = tour.dateFrom ? `${tour.dateFrom} • ` : "";
+        return `
+          <button
+            type="button"
+            class="hot-card glass-card sheen tactile reveal"
+            style="--d: ${idx * 55}ms;"
+            data-hot-tour-id="${escapeHtml(tour.id)}"
+          >
+            <div class="hot-media">
+              <img src="${escapeHtml(tour.image || "assets/cat-beach.jpg")}" alt="${escapeHtml(tour.title || tour.country)}" loading="lazy" />
+              <div class="hot-badges">
+                <span class="glass-badge">${escapeHtml(tour.departureCity || "Шымкент (CIT)")}</span>
+                <span class="glass-badge ${badgeTone}">${escapeHtml(tour.flightType || "Прямой")}</span>
+              </div>
+              <span class="hot-season-tag">${escapeHtml(datePart)}${escapeHtml(nightsText)}</span>
+            </div>
+            <div class="hot-body">
+              ${tour.promoBadge ? `<span class="hot-promo-chip">${escapeHtml(tour.promoBadge)}</span>` : ""}
+              <h3 class="hot-title">${escapeHtml(tour.country)} • ${escapeHtml(tour.resort || "")}</h3>
+              <div class="hot-resort">${escapeHtml(tour.hotelName || tour.title || "")} ${escapeHtml(tour.hotelStars || "")} • ${escapeHtml(tour.meal || "")}</div>
+              <div class="hot-footer">
+                <div>
+                  <div class="hot-price">от ${escapeHtml(formatPrice(tour.price, tour.currency))}</div>
+                  <div class="hot-price-sub">${escapeHtml(tour.operator || "за человека")}</div>
+                </div>
+                <span class="hot-cta-label">Выбрать</span>
+              </div>
+            </div>
+          </button>
+        `;
+      })
+      .join("");
+
+    $$("[data-hot-tour-id]", hotGrid).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tour = siteContent.tours.find((t) => t.id === btn.dataset.hotTourId);
+        if (!tour) return;
+        openWizard({
+          service: "tours",
+          step: 3,
+          resetTours: true,
+          tours: {
+            country: tour.country,
+            resort: tour.resort || "Любой курорт",
+            city: extractCityId(tour.departureCity),
+            flightType: tour.flightType || "Прямой чартер",
+            operator: tour.operator || "Любой",
+            nights: tour.nights ? `${tour.nights} ночей` : "7 ночей",
+            stars: tour.hotelStars || "5*",
+            meal: tour.meal || "AI",
+            selectedTourId: tour.id
+          }
+        });
+      });
+    });
+
+    bindSheen(hotGrid);
+    observeReveals(hotGrid);
+  }
+
   function renderMainSections() {
-    // Country Launcher Tiles (8 featured + 8 expandable)
     const tilesGrid = $("#country-tiles-grid");
     if (tilesGrid) {
       tilesGrid.innerHTML = catalog.destinations
@@ -240,7 +509,6 @@
       });
     }
 
-    // Expand / Collapse all 16 countries
     const toggleBtn = $("#toggle-all-countries");
     const toggleLabel = $("#toggle-all-label");
     if (toggleBtn && tilesGrid) {
@@ -253,69 +521,8 @@
       });
     }
 
-    // Strictly 4 Curated Hot Cards
-    const hotGrid = $("#hot-grid");
-    if (hotGrid) {
-      hotGrid.innerHTML = catalog.hotOffers
-        .slice(0, 4)
-        .map((offer, idx) => {
-          const badgeTone = offer.flightType.includes("чартер") ? "accent" : "teal";
-          return `
-            <button
-              type="button"
-              class="hot-card glass-card sheen tactile reveal"
-              style="--d: ${idx * 60}ms;"
-              data-hot-id="${escapeHtml(offer.id)}"
-            >
-              <div class="hot-media">
-                <img src="${escapeHtml(offer.image)}" alt="${escapeHtml(offer.imageAlt)}" loading="lazy" />
-                <div class="hot-badges">
-                  <span class="glass-badge">${escapeHtml(offer.cityLabel)}</span>
-                  <span class="glass-badge ${badgeTone}">${escapeHtml(offer.flightType)}</span>
-                </div>
-                <span class="hot-season-tag">${escapeHtml(offer.seasonLabel)} • ${escapeHtml(offer.nights)}</span>
-              </div>
-              <div class="hot-body">
-                <h3 class="hot-title">${escapeHtml(offer.country)}</h3>
-                <div class="hot-resort">${escapeHtml(offer.resort)} • ${escapeHtml(offer.priceNote)}</div>
-                <div class="hot-footer">
-                  <div>
-                    <div class="hot-price">${escapeHtml(offer.priceFrom)}</div>
-                    <div class="hot-price-sub">ориентир</div>
-                  </div>
-                  <span class="hot-cta-label">Выбрать</span>
-                </div>
-              </div>
-            </button>
-          `;
-        })
-        .join("");
+    renderHotTours();
 
-      $$("[data-hot-id]", hotGrid).forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const offer = catalog.hotOffers.find((o) => o.id === btn.dataset.hotId);
-          if (!offer) return;
-          openWizard({
-            service: "tours",
-            step: 3, // Jump right to dates since country/city/flight/hotel are pre-filled
-            resetTours: true,
-            tours: {
-              country: offer.country,
-              resort: offer.resort,
-              city: offer.cityId,
-              flightType: offer.flightType,
-              nights: offer.nights,
-              stars: offer.hotelCategory,
-              meal: offer.meal
-            }
-          });
-        });
-      });
-
-      bindSheen(hotGrid);
-    }
-
-    // Bento KZ Tour Operators
     const opWrap = $("#bento-operators");
     if (opWrap) {
       opWrap.innerHTML = catalog.tourOperators
@@ -323,16 +530,15 @@
         .join("");
     }
 
-    // Launchers
     $$("[data-open-service]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        openWizard({ service: btn.dataset.openService, step: 1 });
+        openWizard({ service: btn.dataset.openService, step: 1, resetTours: btn.dataset.openService === "tours" });
       });
     });
 
     const floatingLauncher = $("#floating-launcher");
     if (floatingLauncher) {
-      floatingLauncher.addEventListener("click", () => openWizard({ service: "tours", step: 1 }));
+      floatingLauncher.addEventListener("click", () => openWizard({ service: "tours", step: 1, resetTours: true }));
     }
 
     const bentoInstallmentBtn = $("#bento-installment-btn");
@@ -341,6 +547,7 @@
         openWizard({
           service: "tours",
           step: 1,
+          resetTours: true,
           tours: { installment: true }
         });
         showToast("Опция рассрочки Kaspi / Halyk уже включена");
@@ -349,7 +556,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Custom Apple Calendar Component (Zero Native <input type="date">)
+     4. Custom Apple Calendar Component
      ------------------------------------------------------------------------ */
 
   const calView = {
@@ -361,7 +568,7 @@
     const today = getTodayStart();
     const firstOfMonth = new Date(calView.year, calView.month, 1);
     const daysInMonth = new Date(calView.year, calView.month + 1, 0).getDate();
-    const startWeekday = (firstOfMonth.getDay() + 6) % 7; // Monday = 0
+    const startWeekday = (firstOfMonth.getDay() + 6) % 7;
     const canGoPrev =
       calView.year > today.getFullYear() ||
       (calView.year === today.getFullYear() && calView.month > today.getMonth());
@@ -376,8 +583,7 @@
       const isStart = startIso === iso;
       const isEnd = mode === "range" && endIso === iso;
       const isSelected = isStart || isEnd;
-      const isInRange =
-        mode === "range" && startIso && endIso && iso > startIso && iso < endIso;
+      const isInRange = mode === "range" && startIso && endIso && iso > startIso && iso < endIso;
 
       const classes = ["cal-day"];
       if (isToday) classes.push("is-today");
@@ -449,7 +655,7 @@
     `;
   }
 
-  function bindCalendarEvents(container, { mode, onSelectDay, onSelectQuick }) {
+  function bindCalendarEvents(container, { onSelectDay, onSelectQuick }) {
     $$("[data-cal-nav]", container).forEach((btn) => {
       btn.addEventListener("click", () => {
         const delta = Number(btn.dataset.calNav);
@@ -461,20 +667,134 @@
     });
 
     $$("[data-cal-day]", container).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        onSelectDay(btn.dataset.calDay);
-      });
+      btn.addEventListener("click", () => onSelectDay(btn.dataset.calDay));
     });
 
     $$("[data-cal-quick]", container).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        onSelectQuick(btn.dataset.calQuick);
-      });
+      btn.addEventListener("click", () => onSelectQuick(btn.dataset.calQuick));
     });
   }
 
   /* ------------------------------------------------------------------------
-     5. Step-by-Step Interactive Wizard Modal Sheet
+     5. Smart Live Tour Matching Engine
+     ------------------------------------------------------------------------ */
+
+  function getMatchingToursForWizard() {
+    const t = wizardState.tours;
+    const activeTours = (siteContent.tours || []).filter((item) => item.active);
+    if (!t.country) return [];
+
+    // Match by country first
+    let matches = activeTours.filter(
+      (item) => String(item.country || "").toLowerCase() === String(t.country).toLowerCase()
+    );
+    if (!matches.length) return [];
+
+    // Score matches by resort, city, flightType, stars, meal for intuitive ordering
+    const scored = matches.map((item) => {
+      let score = 0;
+      if (t.selectedTourId && item.id === t.selectedTourId) score += 20;
+      if (t.resort && t.resort !== "Любой курорт") {
+        if (String(item.resort || "").toLowerCase().includes(t.resort.toLowerCase())) score += 8;
+      }
+      if (extractCityId(item.departureCity) === t.city) score += 4;
+      if (t.flightType && t.flightType !== "Любой" && item.flightType === t.flightType) score += 3;
+      if (t.stars && t.stars !== "Не важно" && item.hotelStars === t.stars) score += 2;
+      if (t.meal && t.meal !== "Любое" && String(t.meal).startsWith(String(item.meal))) score += 1;
+      if (item.isHot) score += 1;
+      return { item, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    return scored.map((s) => s.item);
+  }
+
+  function buildExactOfferWhatsAppMessage(tour) {
+    const t = wizardState.tours;
+    const c = wizardState.contact;
+    const childrenText =
+      t.children > 0
+        ? `, ${t.children} дет. (возраст: ${t.childAges.map((a) => `${a} лет`).join(", ")})`
+        : "";
+    const lines = [
+      `Здравствуйте, ${siteContent.settings.manager || "Лаура"}! Интересует готовое предложение с сайта Lara Travel:`,
+      "",
+      `Тур: ${tour.title || `${tour.country} • ${tour.resort}`}`,
+      `Отель: ${tour.hotelName || ""} ${tour.hotelStars || ""} | Питание: ${tour.meal || ""}`,
+      `Направление: ${tour.country}${tour.resort ? ` (${tour.resort})` : ""}`,
+      `Вылет: ${tour.departureCity || ""} | ${tour.flightType || ""}`,
+      `Дата и длительность: ${tour.dateFrom || "По запросу"} • ${tour.nights || 7} ночей`,
+      `Ориентир цены: от ${formatPrice(tour.price, tour.currency)}`,
+      `Туроператор: ${tour.operator || "По лучшей цене"}`,
+      "",
+      `Туристы: ${t.adults} взр.${childrenText}`,
+      `Рассрочка Kaspi (12/24 мес.) / Halyk: ${t.installment ? "Да, нужна" : "Не требуется"}`
+    ];
+    const fullName = [c.firstName.trim(), c.lastName.trim()].filter(Boolean).join(" ");
+    if (fullName) lines.push(`Клиент: ${fullName}`);
+    if (c.phone.trim()) lines.push(`Телефон: ${c.phone.trim()}`);
+    if (c.notes.trim()) lines.push(`Комментарий: ${c.notes.trim()}`);
+    return lines.join("\n");
+  }
+
+  function renderMatchedToursBlockHtml(step) {
+    const matches = getMatchingToursForWizard();
+    if (!matches.length) {
+      return `
+        <div class="matched-empty-box" id="wizard-matched-empty">
+          <strong>По этим параметрам подберём актуальные варианты вручную</strong>
+          <span>Оставьте заявку в мастере — Лаура проверит все базы туроператоров РК и пришлёт подборку в WhatsApp.</span>
+        </div>
+      `;
+    }
+
+    const visible = matches.slice(0, 3);
+    return `
+      <div class="matched-tours-box" id="wizard-matched-tours">
+        <div class="matched-tours-head">
+          <span class="matched-tours-title">Подходящие предложения от Лауры</span>
+          <span class="matched-tours-count">${matches.length} ${matches.length === 1 ? "тур" : matches.length < 5 ? "тура" : "туров"}</span>
+        </div>
+        <div class="matched-list">
+          ${visible
+            .map(
+              (tour) => `
+                <div class="matched-card" data-matched-id="${escapeHtml(tour.id)}">
+                  <img class="matched-thumb" src="${escapeHtml(tour.image || "assets/cat-beach.jpg")}" alt="${escapeHtml(tour.hotelName || tour.country)}" />
+                  <div class="matched-info">
+                    <div class="matched-top-row">
+                      ${tour.promoBadge ? `<span class="hot-promo-chip">${escapeHtml(tour.promoBadge)}</span>` : ""}
+                      <span class="matched-meta">${escapeHtml(tour.flightType || "")} • ${escapeHtml(tour.departureCity || "")}</span>
+                    </div>
+                    <div class="matched-hotel">${escapeHtml(tour.hotelName || tour.title)} ${escapeHtml(tour.hotelStars || "")}</div>
+                    <div class="matched-meta">${escapeHtml(tour.resort || tour.country)} • ${escapeHtml(tour.dateFrom || "")} • ${escapeHtml(tour.nights || 7)} ноч. • ${escapeHtml(tour.meal || "")}</div>
+                    <div class="matched-bottom">
+                      <span class="matched-price">от ${escapeHtml(formatPrice(tour.price, tour.currency))}</span>
+                      <a
+                        href="${getWaBaseUrl()}${encodeURIComponent(buildExactOfferWhatsAppMessage(tour))}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="matched-wa-btn tactile"
+                        data-pick-matched-wa="${escapeHtml(tour.id)}"
+                      >Хочу этот тур → WhatsApp</a>
+                    </div>
+                  </div>
+                </div>
+              `
+            )
+            .join("")}
+        </div>
+        ${
+          step < 5
+            ? `<button type="button" class="matched-alt-btn tactile" id="matched-custom-btn">Нужен другой вариант — подобрать индивидуально</button>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  /* ------------------------------------------------------------------------
+     6. Step-by-Step Interactive Wizard Modal Sheet
      ------------------------------------------------------------------------ */
 
   const TOTAL_STEPS = {
@@ -501,7 +821,8 @@
       meal: "AI (всё включено)",
       budget: "500–900 тыс. ₸",
       customBudget: "",
-      installment: false
+      installment: false,
+      selectedTourId: ""
     };
   }
 
@@ -554,9 +875,7 @@
 
   function openWizard(preset = {}) {
     if (preset.service) wizardState.service = preset.service;
-    if (preset.resetTours) {
-      wizardState.tours = createDefaultToursState();
-    }
+    if (preset.resetTours) wizardState.tours = createDefaultToursState();
     if (preset.tours) Object.assign(wizardState.tours, preset.tours);
     if (preset.flights) Object.assign(wizardState.flights, preset.flights);
     if (preset.visas) Object.assign(wizardState.visas, preset.visas);
@@ -572,7 +891,6 @@
       backdrop.setAttribute("aria-hidden", "false");
     }
     if (!document.body.classList.contains("modal-open")) {
-      wizardState._scrollY = window.scrollY;
       document.body.classList.add("modal-open");
     }
     renderWizardStep("forward");
@@ -597,7 +915,12 @@
     const chips = [];
     if (s === "tours") {
       const t = wizardState.tours;
-      if (t.country) chips.push({ step: 1, label: `${t.country}${t.resort && t.resort !== "Любой курорт" ? ` • ${t.resort}` : ""}` });
+      if (t.country) {
+        chips.push({
+          step: 1,
+          label: `${t.country}${t.resort && t.resort !== "Любой курорт" ? ` • ${t.resort}` : ""}`
+        });
+      }
       const cityObj = findCity(t.city);
       chips.push({ step: 2, label: `${cityObj ? cityObj.shortName : t.city} • ${t.flightType}` });
       const dateStr = t.dateIso ? formatRuDate(t.dateIso) : t.dateQuick || "Гибкие даты";
@@ -627,7 +950,7 @@
   function buildWhatsAppMessage() {
     const c = wizardState.contact;
     const fullName = [c.firstName.trim(), c.lastName.trim()].filter(Boolean).join(" ") || "Не указано";
-    const lines = [`Здравствуйте, ${catalog.agency.manager}! Заявка с сайта Lara Travel.`];
+    const lines = [`Здравствуйте, ${siteContent.settings.manager || "Лаура"}! Заявка с сайта Lara Travel.`];
     lines.push("");
 
     if (wizardState.service === "tours") {
@@ -758,7 +1081,6 @@
     const step = Math.min(Math.max(1, wizardState.step), total);
     wizardState.step = step;
 
-    // Header progress & active service tab
     const stepLabel = $("#wizard-step-label");
     if (stepLabel) stepLabel.textContent = `Шаг ${step} из ${total}`;
 
@@ -771,7 +1093,6 @@
       btn.setAttribute("aria-selected", String(active));
     });
 
-    // Live summary chips
     const chipsWrap = $("#wizard-chips");
     if (chipsWrap) {
       const chips = buildSummaryChips();
@@ -792,7 +1113,6 @@
       });
     }
 
-    // Build Step Content
     const body = $("#wizard-body");
     let contentHtml = "";
 
@@ -803,7 +1123,7 @@
         const resorts = ["Любой курорт", ...dest.resorts];
         contentHtml = `
           <h2 class="step-question">Куда отправимся отдыхать?</h2>
-          <p class="step-desc">Выберите страну и, при желании, конкретный курорт.</p>
+          <p class="step-desc">Выберите страну — сразу покажем подходящие готовые предложения Лауры.</p>
           <div class="group-block">
             <span class="group-label">Страна</span>
             <div class="choice-grid">
@@ -826,6 +1146,7 @@
                 .join("")}
             </div>
           </div>
+          ${renderMatchedToursBlockHtml(1)}
         `;
       } else if (step === 2) {
         const operators = ["Любой", ...catalog.tourOperators];
@@ -870,7 +1191,7 @@
         const nightsOptions = ["5–6 ночей", "7 ночей", "8–10 ночей", "11–14 ночей", "15+ ночей"];
         contentHtml = `
           <h2 class="step-question">Когда планируете вылет?</h2>
-          <p class="step-desc">Выберите точную дату на календаре или ориентир, а также длительность.</p>
+          <p class="step-desc">Выберите дату на календаре или ориентир, а также длительность.</p>
           <div class="group-block">
             ${renderAppleCalendarHtml({
               mode: "single",
@@ -958,7 +1279,8 @@
       } else if (step === 5) {
         const budgets = ["До 500 000 ₸", "500–900 тыс. ₸", "900 тыс.–1.5 млн ₸", "1.5 млн+ ₸", "Уточним в чате"];
         const extraTop = `
-          <h2 class="step-question">Бюджет, рассрочка и контакты</h2>
+          <h2 class="step-question">Подходящие туры и ваши контакты</h2>
+          ${renderMatchedToursBlockHtml(5)}
           <div class="group-block">
             <span class="group-label">Ориентировочный бюджет</span>
             <div class="choice-grid">
@@ -1197,21 +1519,14 @@
       }
     }
 
-    const animClass = direction === "back" ? "step-stage is-back" : direction === "none" ? "step-stage" : "step-stage";
+    const animClass = direction === "back" ? "step-stage is-back" : "step-stage";
     body.innerHTML = `<div class="${animClass}">${contentHtml}</div>`;
-    if (direction === "none") {
-      body.firstElementChild.style.animation = "none";
-    }
+    if (direction === "none") body.firstElementChild.style.animation = "none";
 
-    // Footer buttons
     const footer = $("#wizard-footer");
     const isFinal = step === total;
     footer.innerHTML = `
-      ${
-        step > 1
-          ? `<button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>`
-          : `<span></span>`
-      }
+      ${step > 1 ? `<button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>` : `<span></span>`}
       <div class="wizard-footer-right">
         ${
           isFinal
@@ -1225,21 +1540,36 @@
     `;
 
     bindStepInteractions(body);
-    bindFooterInteractions(isFinal);
+    bindFooterInteractions();
   }
 
   function refreshLiveSummary() {
     const pre = $("#wizard-summary-pre");
     if (pre) pre.textContent = buildWhatsAppMessage();
+    // Also refresh matched offer WhatsApp links on step 5 when contact info changes
+    $$("[data-pick-matched-wa]").forEach((a) => {
+      const tour = siteContent.tours.find((t) => t.id === a.dataset.pickMatchedWa);
+      if (tour) a.href = `${getWaBaseUrl()}${encodeURIComponent(buildExactOfferWhatsAppMessage(tour))}`;
+    });
   }
 
   function bindStepInteractions(body) {
-    // Tours controls
+    // Matched custom button -> continue to next step
+    const matchedAlt = $("#matched-custom-btn", body);
+    if (matchedAlt) {
+      matchedAlt.addEventListener("click", () => {
+        wizardState.tours.selectedTourId = "";
+        wizardState.step = Math.min(TOTAL_STEPS.tours, wizardState.step + 1);
+        renderWizardStep("forward");
+      });
+    }
+
     $$("[data-tour-country]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         const dest = findDest(btn.dataset.tourCountry);
         wizardState.tours.country = btn.dataset.tourCountry;
         wizardState.tours.resort = "Любой курорт";
+        wizardState.tours.selectedTourId = "";
         if (dest) {
           wizardState.tours.city = dest.defaultCity;
           wizardState.tours.flightType = dest.defaultFlight;
@@ -1251,7 +1581,7 @@
     $$("[data-tour-resort]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         wizardState.tours.resort = btn.dataset.tourResort;
-        wizardState.step = 2; // Natural single-choice auto-advance
+        wizardState.step = 2;
         renderWizardStep("forward");
       });
     });
@@ -1322,13 +1652,11 @@
       });
     }
 
-    // Flights controls
+    // Flights
     $$("[data-flight-dir]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         wizardState.flights.direction = btn.dataset.flightDir;
-        if (wizardState.flights.direction === "В одну сторону") {
-          wizardState.flights.returnIso = "";
-        }
+        if (wizardState.flights.direction === "В одну сторону") wizardState.flights.returnIso = "";
         renderWizardStep("none");
       });
     });
@@ -1352,7 +1680,7 @@
       });
     });
 
-    // Visas controls
+    // Visas
     $$("[data-visa-country]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         wizardState.visas.country = btn.dataset.visaCountry;
@@ -1380,7 +1708,7 @@
     const vAges = $("#wiz-visa-ages", body);
     if (vAges) vAges.addEventListener("input", () => (wizardState.visas.ages = vAges.value));
 
-    // Insurance controls
+    // Insurance
     $$("[data-ins-country]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         wizardState.insurance.country = btn.dataset.insCountry;
@@ -1399,10 +1727,9 @@
       });
     }
 
-    // Calendar wiring (Tours step 3, Flights step 2, Insurance step 1)
+    // Calendar wiring
     if (wizardState.service === "tours" && wizardState.step === 3) {
       bindCalendarEvents(body, {
-        mode: "single",
         onSelectDay: (iso) => {
           wizardState.tours.dateIso = iso;
           wizardState.tours.dateQuick = "";
@@ -1417,7 +1744,6 @@
     } else if (wizardState.service === "flights" && wizardState.step === 2) {
       const isRange = wizardState.flights.direction === "Туда и обратно";
       bindCalendarEvents(body, {
-        mode: isRange ? "range" : "single",
         onSelectDay: (iso) => {
           wizardState.flights.dateQuick = "";
           if (!isRange) {
@@ -1441,7 +1767,6 @@
       });
     } else if (wizardState.service === "insurance" && wizardState.step === 1) {
       bindCalendarEvents(body, {
-        mode: "range",
         onSelectDay: (iso) => {
           wizardState.insurance.dateQuick = "";
           if (!wizardState.insurance.startIso || (wizardState.insurance.startIso && wizardState.insurance.endIso)) {
@@ -1463,7 +1788,7 @@
       });
     }
 
-    // Generic iOS Steppers
+    // Steppers
     $$("[data-step-count]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         const [scopeKey, fieldKey, deltaStr] = btn.dataset.stepCount.split(":");
@@ -1477,7 +1802,6 @@
       });
     });
 
-    // Dynamic Child Age Steppers
     $$("[data-child-step]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         const [scopeKey, idxStr, deltaStr] = btn.dataset.childStep.split(":");
@@ -1489,7 +1813,7 @@
       });
     });
 
-    // Contact inputs (final step)
+    // Contact inputs
     const fn = $("#wiz-first-name", body);
     const ln = $("#wiz-last-name", body);
     const ph = $("#wiz-phone", body);
@@ -1511,7 +1835,7 @@
     if (nt) nt.addEventListener("input", () => { wizardState.contact.notes = nt.value; refreshLiveSummary(); });
   }
 
-  function bindFooterInteractions(isFinal) {
+  function bindFooterInteractions() {
     const prev = $("#wiz-prev");
     const next = $("#wiz-next");
     const submitWa = $("#wiz-submit-wa");
@@ -1543,7 +1867,7 @@
           return;
         }
         const msg = buildWhatsAppMessage();
-        window.open(`${WA_BASE_URL}${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+        window.open(`${getWaBaseUrl()}${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
         showToast("Открываем WhatsApp с готовой заявкой для Лауры");
       });
     }
@@ -1574,7 +1898,6 @@
   function initWizardShell() {
     const backdrop = $("#wizard-backdrop");
     const closeBtn = $("#wizard-close");
-
     if (closeBtn) closeBtn.addEventListener("click", closeWizard);
     if (backdrop) {
       backdrop.addEventListener("click", (e) => {
@@ -1586,7 +1909,7 @@
       if (e.key === "Escape" && wizardState.isOpen) closeWizard();
     });
 
-    // Native-style iOS swipe-down to dismiss on the sheet header
+    // Swipe-down to dismiss bottom sheet on mobile
     const sheet = $("#wizard-sheet");
     const topBar = $("#wizard-top");
     if (sheet && topBar) {
@@ -1620,11 +1943,8 @@
         if (!dragging) return;
         dragging = false;
         sheet.style.transition = "";
-        if (dragY > 95) {
-          closeWizard();
-        } else {
-          sheet.style.transform = "";
-        }
+        if (dragY > 95) closeWizard();
+        else sheet.style.transform = "";
       };
 
       topBar.addEventListener("touchend", finishDrag, { passive: true });
@@ -1645,8 +1965,10 @@
      Bootstrap
      ------------------------------------------------------------------------ */
 
-  document.addEventListener("DOMContentLoaded", () => {
+  document.addEventListener("DOMContentLoaded", async () => {
     initTheme();
+    await loadSiteContent();
+    applySettingsToDom();
     renderMainSections();
     initChrome();
     initWizardShell();

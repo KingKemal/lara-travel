@@ -1,0 +1,415 @@
+/* ==========================================================================
+   Lara Travel — Apple macOS / iOS Liquid Glass Admin Cabinet Stylesheet
+   Reuses base design tokens & glass primitives from styles.css
+   ========================================================================== */
+
+.admin-login-screen {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.login-card {
+  width: min(400px, 100%);
+  padding: 28px 24px;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.login-sub {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-note {
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: var(--bg-control);
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+/* Main Admin App Layout */
+.admin-shell {
+  padding-top: 24px;
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.admin-status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-title-group h1 {
+  margin: 0;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.admin-title-group p {
+  margin: 3px 0 0;
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.admin-tabs-wrap {
+  margin-bottom: 20px;
+}
+
+.admin-tab-panel {
+  display: none;
+}
+
+.admin-tab-panel.is-active {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* Tours Toolbar */
+.tours-toolbar {
+  padding: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tours-search-wrap {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tours-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Admin Tour Cards Grid */
+.admin-tours-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.admin-tour-card {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.admin-tour-card.is-inactive {
+  opacity: 0.64;
+}
+
+.admin-tour-top {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.admin-tour-thumb {
+  width: 84px;
+  height: 84px;
+  border-radius: 13px;
+  object-fit: cover;
+  background: var(--brand-gradient);
+}
+
+.admin-tour-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.admin-tour-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.admin-tour-sub {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.admin-tour-price {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.admin-tour-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.admin-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mini-toggle-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.mini-toggle-label .ios-switch {
+  width: 44px;
+  height: 26px;
+}
+
+.mini-toggle-label .ios-switch::after {
+  width: 20px;
+  height: 20px;
+}
+
+.mini-toggle-label .ios-switch:checked::after {
+  transform: translateX(18px);
+}
+
+.admin-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-danger-soft {
+  background: rgba(217, 54, 54, 0.12);
+  color: var(--danger);
+}
+
+/* Settings Cards */
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.settings-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settings-card h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.security-callout {
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: rgba(247, 148, 29, 0.12);
+  border: 1px solid rgba(247, 148, 29, 0.3);
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.48;
+}
+
+/* Publish Tab */
+.publish-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.publish-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.publish-card h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.publish-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.stat-tile {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--bg-control);
+  text-align: center;
+}
+
+.stat-num {
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stat-label {
+  font-size: 11.5px;
+  color: var(--text-tertiary);
+}
+
+.publish-status {
+  padding: 12px 14px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: none;
+}
+
+.publish-status.is-success {
+  display: block;
+  background: rgba(22, 148, 91, 0.15);
+  color: var(--success);
+}
+
+.publish-status.is-error {
+  display: block;
+  background: rgba(217, 54, 54, 0.14);
+  color: var(--danger);
+}
+
+.publish-status.is-info {
+  display: block;
+  background: var(--bg-control);
+  color: var(--text-primary);
+}
+
+/* Asset Gallery inside Tour Editor Modal */
+.asset-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.asset-option {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border: 2px solid transparent;
+  padding: 0;
+  background: var(--bg-control);
+}
+
+.asset-option img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.asset-option.is-selected {
+  border-color: var(--brand-teal);
+  box-shadow: 0 0 0 2px rgba(0, 168, 181, 0.25);
+}
+
+.upload-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.upload-preview {
+  width: 64px;
+  height: 42px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid var(--border-subtle);
+}
+
+@media (max-width: 900px) {
+  .admin-tours-list,
+  .settings-grid,
+  .publish-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .admin-shell {
+    padding-top: 16px;
+  }
+
+  .tours-toolbar {
+    padding: 14px;
+  }
+
+  .tours-search-wrap,
+  .tours-toolbar .btn-primary {
+    width: 100%;
+  }
+
+  .admin-tour-top {
+    grid-template-columns: 68px minmax(0, 1fr);
+  }
+
+  .admin-tour-thumb {
+    width: 68px;
+    height: 68px;
+  }
+
+  .publish-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

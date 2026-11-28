@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ru" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Кабинет менеджера — Lara Travel</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#F5F5F7" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Pacifico&display=swap"
+    rel="stylesheet"
+  />
+
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("lara_travel_theme");
+        var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.setAttribute("data-theme", saved || (dark ? "dark" : "light"));
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <!-- ======================================================================
+       Draft Login Gate
+       ====================================================================== -->
+  <section class="admin-login-screen" id="admin-login-screen">
+    <div class="login-card glass-card">
+      <div class="login-brand">
+        <span class="brand-avatar" aria-hidden="true">
+          <svg viewBox="0 0 120 120">
+            <defs>
+              <linearGradient id="laraRingAdmin" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#F7941D" />
+                <stop offset="50%" stop-color="#F9B233" />
+                <stop offset="100%" stop-color="#00A8B5" />
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="56" fill="#FFFFFF" />
+            <circle cx="60" cy="60" r="53" fill="none" stroke="url(#laraRingAdmin)" stroke-width="6" />
+            <text x="58" y="68" text-anchor="middle" fill="#F7941D" font-family="'Pacifico', cursive" font-size="31">Lara</text>
+            <text x="60" y="88" text-anchor="middle" fill="#0B3B52" font-family="-apple-system, sans-serif" font-size="9" font-weight="800" letter-spacing="1.4">- ADMIN -</text>
+          </svg>
+        </span>
+        <div>
+          <h1 class="login-title">Кабинет Lara Travel</h1>
+          <p class="login-sub">Управление турами, акциями и контактами</p>
+        </div>
+      </div>
+
+      <form class="login-form" id="admin-login-form">
+        <div class="apple-field">
+          <label for="login-username">Логин</label>
+          <input type="text" id="login-username" class="apple-input" placeholder="admin" autocomplete="username" required />
+        </div>
+        <div class="apple-field">
+          <label for="login-password">Пароль</label>
+          <input type="password" id="login-password" class="apple-input" placeholder="•••••" autocomplete="current-password" required />
+        </div>
+        <div class="wizard-error" id="login-error" style="display: none;"></div>
+        <button type="submit" class="btn btn-primary tactile" style="width: 100%; margin-top: 4px;">
+          Войти в кабинет
+        </button>
+      </form>
+
+      <div class="login-note">
+        Черновой доступ: <strong>admin / admin</strong>. Перед промышленным запуском рекомендуется заменить локальный вход на полноценную авторизацию.
+      </div>
+
+      <a href="index.html" class="btn btn-glass tactile" style="width: 100%;">
+        Вернуться на сайт
+      </a>
+    </div>
+  </section>
+
+  <!-- ======================================================================
+       Authenticated Admin Cabinet
+       ====================================================================== -->
+  <div id="admin-app" style="display: none;">
+    <div class="header-wrap">
+      <header class="floating-header glass-card">
+        <a href="index.html" class="brand-link" aria-label="На сайт Lara Travel">
+          <span class="brand-avatar" aria-hidden="true">
+            <svg viewBox="0 0 120 120">
+              <defs>
+                <linearGradient id="laraRingTop" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#F7941D" />
+                  <stop offset="50%" stop-color="#F9B233" />
+                  <stop offset="100%" stop-color="#00A8B5" />
+                </linearGradient>
+              </defs>
+              <circle cx="60" cy="60" r="56" fill="#FFFFFF" />
+              <circle cx="60" cy="60" r="53" fill="none" stroke="url(#laraRingTop)" stroke-width="6" />
+              <text x="58" y="68" text-anchor="middle" fill="#F7941D" font-family="'Pacifico', cursive" font-size="31">Lara</text>
+            </svg>
+          </span>
+          <span class="brand-copy">
+            <span class="brand-title">Lara Travel</span>
+            <span class="brand-sub">Кабинет менеджера</span>
+          </span>
+        </a>
+
+        <div class="admin-header-actions">
+          <a href="index.html" class="btn btn-glass tactile" style="min-height: 38px; padding: 0 14px; font-size: 13px;">
+            На сайт
+          </a>
+          <button type="button" class="ios-theme-switch tactile" id="theme-toggle" aria-label="Переключить тему">
+            <svg id="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <svg id="icon-moon" viewBox="0 0 24 24" style="display: none;" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span class="ios-theme-label" id="theme-toggle-label">День</span>
+          </button>
+          <button type="button" class="btn btn-glass tactile" id="admin-logout-btn" style="min-height: 38px; padding: 0 14px; font-size: 13px;">
+            Выйти
+          </button>
+        </div>
+      </header>
+    </div>
+
+    <main class="container admin-shell">
+      <div class="admin-status-bar">
+        <div class="admin-title-group">
+          <h1>Управление сайтом</h1>
+          <p id="admin-draft-indicator">Загружены актуальные данные из content.json</p>
+        </div>
+        <button type="button" class="btn btn-primary tactile" id="quick-save-draft-btn">
+          Сохранить черновик и открыть сайт
+        </button>
+      </div>
+
+      <!-- 3 Clean Cabinet Tabs -->
+      <div class="admin-tabs-wrap">
+        <div class="ios-segmented" role="tablist" aria-label="Разделы кабинета">
+          <button type="button" class="ios-seg-btn is-active" role="tab" aria-selected="true" data-admin-tab="tours">Туры и акции</button>
+          <button type="button" class="ios-seg-btn" role="tab" aria-selected="false" data-admin-tab="settings">Данные сайта</button>
+          <button type="button" class="ios-seg-btn" role="tab" aria-selected="false" data-admin-tab="publish">Публикация</button>
+        </div>
+      </div>
+
+      <!-- ==================== TAB 1: TOURS & PROMOS ==================== -->
+      <section class="admin-tab-panel is-active" data-admin-panel="tours">
+        <div class="tours-toolbar glass-card">
+          <div class="tours-search-wrap">
+            <input type="text" id="admin-tour-search" class="apple-input" placeholder="Поиск по стране, курорту или отелю..." />
+          </div>
+          <div class="tours-filter-row">
+            <button type="button" class="choice-pill is-selected" data-tour-filter="all">Все</button>
+            <button type="button" class="choice-pill" data-tour-filter="active">Активные</button>
+            <button type="button" class="choice-pill" data-tour-filter="hot">В горящих</button>
+          </div>
+          <button type="button" class="btn btn-primary tactile" id="add-tour-btn">
+            + Добавить тур / акцию
+          </button>
+        </div>
+
+        <div class="admin-tours-list" id="admin-tours-list"></div>
+      </section>
+
+      <!-- ==================== TAB 2: SITE SETTINGS ==================== -->
+      <section class="admin-tab-panel" data-admin-panel="settings">
+        <div class="security-callout">
+          <strong>Режим чернового доступа:</strong> вход <code>admin / admin</code> предназначен только для предварительного тестирования интерфейса. Перед рабочим запуском замените его на защищённую авторизацию.
+        </div>
+
+        <div class="settings-grid">
+          <div class="settings-card glass-card">
+            <h2>Главный экран и промо-строка</h2>
+            <div class="apple-field">
+              <label for="set-promoBanner">Верхняя промо-строка (Hero)</label>
+              <input type="text" id="set-promoBanner" class="apple-input" />
+            </div>
+            <div class="apple-field">
+              <label for="set-tagline">Главный заголовок</label>
+              <input type="text" id="set-tagline" class="apple-input" />
+            </div>
+            <div class="apple-field">
+              <label for="set-subtitle">Подзаголовок</label>
+              <textarea id="set-subtitle" class="apple-textarea"></textarea>
+            </div>
+          </div>
+
+          <div class="settings-card glass-card">
+            <h2>Контакты и офис</h2>
+            <div class="apple-input-grid">
+              <div class="apple-field">
+                <label for="set-phoneDisplay">Телефон (отображение)</label>
+                <input type="text" id="set-phoneDisplay" class="apple-input" />
+              </div>
+              <div class="apple-field">
+                <label for="set-whatsappNumber">WhatsApp (только цифры)</label>
+                <input type="text" id="set-whatsappNumber" class="apple-input" />
+              </div>
+            </div>
+            <div class="apple-field">
+              <label for="set-email">Электронная почта</label>
+              <input type="email" id="set-email" class="apple-input" />
+            </div>
+            <div class="apple-field">
+              <label for="set-address">Адрес офиса</label>
+              <input type="text" id="set-address" class="apple-input" />
+            </div>
+            <div class="apple-input-grid">
+              <div class="apple-field">
+                <label for="set-hours">График работы</label>
+                <input type="text" id="set-hours" class="apple-input" />
+              </div>
+              <div class="apple-field">
+                <label for="set-hoursNote">Примечание по графику</label>
+                <input type="text" id="set-hoursNote" class="apple-input" />
+              </div>
+            </div>
+          </div>
+
+          <div class="settings-card glass-card">
+            <h2>Рассрочка Kaspi / Halyk</h2>
+            <div class="apple-field">
+              <label for="set-installmentsTitle">Заголовок блока рассрочки</label>
+              <input type="text" id="set-installmentsTitle" class="apple-input" />
+            </div>
+            <div class="apple-field">
+              <label for="set-installmentsText">Описание условий</label>
+              <textarea id="set-installmentsText" class="apple-textarea"></textarea>
+            </div>
+          </div>
+
+          <div class="settings-card glass-card">
+            <h2>Карточка 2GIS</h2>
+            <div class="apple-input-grid">
+              <div class="apple-field">
+                <label for="set-twoGisRating">Рейтинг</label>
+                <input type="text" id="set-twoGisRating" class="apple-input" />
+              </div>
+              <div class="apple-field">
+                <label for="set-twoGisReviewsCount">Кол-во отзывов</label>
+                <input type="number" id="set-twoGisReviewsCount" class="apple-input" />
+              </div>
+            </div>
+            <div class="apple-field">
+              <label for="set-twoGisUrl">Ссылка на 2GIS</label>
+              <input type="url" id="set-twoGisUrl" class="apple-input" />
+            </div>
+            <div class="apple-field">
+              <label for="set-twoGisQuote">Текст подтверждённого отзыва</label>
+              <textarea id="set-twoGisQuote" class="apple-textarea"></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: PUBLISH ==================== -->
+      <section class="admin-tab-panel" data-admin-panel="publish">
+        <div class="publish-grid">
+          <div class="publish-card glass-card">
+            <h2>Локальный черновик и резервная копия</h2>
+            <div class="publish-stats">
+              <div class="stat-tile">
+                <div class="stat-num" id="stat-total">0</div>
+                <div class="stat-label">Всего туров</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-num" id="stat-active">0</div>
+                <div class="stat-label">Активных</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-num" id="stat-hot">0</div>
+                <div class="stat-label">В горящих</div>
+              </div>
+            </div>
+            <p class="bento-text">
+              Черновик сохраняется в вашем браузере мгновенно — можно сразу проверить, как обновятся «Горящие туры» и подбор в мастере на главной странице.
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              <button type="button" class="btn btn-primary tactile" id="pub-save-preview-btn">
+                Сохранить черновик и открыть сайт
+              </button>
+              <button type="button" class="btn btn-glass tactile" id="pub-download-btn">
+                Скачать content.json
+              </button>
+              <button type="button" class="btn btn-danger-soft tactile" id="pub-reset-draft-btn">
+                Сбросить черновик
+              </button>
+            </div>
+          </div>
+
+          <div class="publish-card glass-card">
+            <h2>Опубликовать для всех (GitHub)</h2>
+            <p class="bento-text">
+              Вставьте Fine-Grained Personal Access Token с правом записи <code>Contents</code> только для репозитория <strong>KingKemal/lara-travel</strong>. Токен хранится исключительно в <code>localStorage</code> вашего браузера и никогда не попадает в файлы сайта.
+            </p>
+            <div class="apple-field">
+              <label for="gh-token-input">GitHub Fine-Grained Token (хранится локально)</label>
+              <input type="password" id="gh-token-input" class="apple-input" placeholder="github_pat_..." autocomplete="off" />
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+              <button type="button" class="btn btn-whatsapp tactile" id="pub-github-btn">
+                Опубликовать для всех (GitHub)
+              </button>
+              <button type="button" class="btn btn-glass tactile" id="gh-clear-token-btn">
+                Очистить токен
+              </button>
+            </div>
+            <div class="publish-status" id="publish-status" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ======================================================================
+       Add / Edit Tour Modal Sheet (Apple Liquid Glass)
+       ====================================================================== -->
+  <div class="wizard-backdrop" id="tour-modal-backdrop" aria-hidden="true">
+    <div class="wizard-sheet" id="tour-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="tour-modal-title">
+      <div class="wizard-top">
+        <div class="sheet-handle-wrap" aria-hidden="true"><span class="sheet-handle"></span></div>
+        <div class="wizard-bar">
+          <span class="wizard-step-label" id="tour-modal-title">Новый тур / акция</span>
+          <button type="button" class="wizard-close" id="tour-modal-close" aria-label="Закрыть редактор">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="wizard-body" id="tour-modal-body"></div>
+
+      <div class="wizard-footer">
+        <button type="button" class="btn btn-glass tactile" id="tour-modal-cancel">Отмена</button>
+        <div class="wizard-footer-right">
+          <button type="button" class="btn btn-primary tactile" id="tour-modal-save">Сохранить тур</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="app-toast" role="status" aria-live="polite"></div>
+
+  <script src="data/catalog.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>
