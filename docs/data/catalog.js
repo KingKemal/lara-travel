@@ -3,11 +3,13 @@
  *
  * How to maintain this file:
  * - Update departure cities, Kazakhstan tour operators, seasons, flight types,
- *   or active departure windows directly here — no HTML or CSS changes needed.
+ *   thematic images, indicative offers, or active departure windows here —
+ *   no HTML or CSS changes are needed.
+ * - Local visuals live in `docs/assets/` (e.g. `assets/theme-beach.svg`,
+ *   `assets/theme-city.svg`, `assets/theme-tropical.svg`, `assets/theme-mountains.svg`).
+ *   You can replace any `image` path with your own photo in `docs/assets/`.
  * - To temporarily hide a seasonal departure window without deleting it,
  *   set `active: false` on that item in `departures`.
- * - Each destination automatically populates both the Direction Explorer
- *   and the Inquiry Builder's country/resort selectors.
  */
 
 window.LARA_CATALOG = {
@@ -21,8 +23,28 @@ window.LARA_CATALOG = {
     email: "Laratravel@mail.ru",
     address: "г. Шымкент, проспект Тауке хана 92, БЦ Altura, 1 этаж, офис 105",
     twoGisUrl: "https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16",
-    // Drop your logo file at docs/assets/logo.jpg and set customLogoPath: "assets/logo.jpg"
+    // Drop your custom logo at docs/assets/logo.jpg and set customLogoPath: "assets/logo.jpg"
     customLogoPath: ""
+  },
+
+  // Reusable local thematic artwork presets (copyright-safe local SVGs in docs/assets/)
+  themeVisuals: {
+    beach: {
+      image: "assets/theme-beach.svg",
+      fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #00A8B5 55%, #F7941D 100%)"
+    },
+    city: {
+      image: "assets/theme-city.svg",
+      fallbackGradient: "linear-gradient(135deg, #071E2E 0%, #0E4A63 55%, #F7941D 100%)"
+    },
+    tropical: {
+      image: "assets/theme-tropical.svg",
+      fallbackGradient: "linear-gradient(135deg, #008996 0%, #38C6D0 60%, #F9B233 100%)"
+    },
+    mountains: {
+      image: "assets/theme-mountains.svg",
+      fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #227A8E 58%, #F7B766 100%)"
+    }
   },
 
   departureCities: [
@@ -94,9 +116,12 @@ window.LARA_CATALOG = {
       id: "turkey",
       country: "Турция",
       region: "Средиземное и Эгейское море",
+      theme: "beach",
+      image: "assets/theme-beach.svg",
+      imageAlt: "Пляжные курорты Турции",
       resorts: ["Анталья", "Кемер", "Бодрум", "Белек", "Аланья"],
       visaInfo: "Без визы до 90 дней для граждан РК",
-      summary: "Семейные отели с концепцией All Inclusive и Ultra All Inclusive, пляжный отдых и шопинг.",
+      offerHint: "Отели 4*–5* AI / UAI • Семейный и премиум-отдых",
       departures: [
         {
           id: "tr-cit-summer-charter",
@@ -120,7 +145,7 @@ window.LARA_CATALOG = {
           operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
           windowLabel: "Апрель – Октябрь 2027",
           nightsHint: "6–14 ночей",
-          note: "Ежедневные и частые вылеты в Анталью и Бодрум"
+          note: "Частые вылеты в Анталью и на Эгейское побережье"
         },
         {
           id: "tr-ala-year-regular",
@@ -140,9 +165,12 @@ window.LARA_CATALOG = {
       id: "egypt",
       country: "Египет",
       region: "Красное море",
+      theme: "beach",
+      image: "assets/theme-beach.svg",
+      imageAlt: "Красное море и курорты Египта",
       resorts: ["Шарм-эль-Шейх", "Хургада"],
-      visaInfo: "Синайский штамп бесплатно в Шарме / виза по прилёту",
-      summary: "Тёплое Красное море, коралловые рифы и выгодный формат «Всё включено» круглый год.",
+      visaInfo: "Синайский штамп в Шарме / виза по прилёту",
+      offerHint: "Формат All Inclusive • Рифы и тёплое море",
       departures: [
         {
           id: "eg-cit-winter-charter",
@@ -178,7 +206,7 @@ window.LARA_CATALOG = {
           operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
           windowLabel: "Октябрь 2026 – Май 2027",
           nightsHint: "6–14 ночей",
-          note: "Большой выбор отелей в Шарм-эль-Шейхе и Хургаде"
+          note: "Широкий выбор отелей в Шарм-эль-Шейхе и Хургаде"
         },
         {
           id: "eg-ala-summer-charter",
@@ -198,9 +226,12 @@ window.LARA_CATALOG = {
       id: "uae",
       country: "ОАЭ",
       region: "Персидский залив",
+      theme: "city",
+      image: "assets/theme-city.svg",
+      imageAlt: "Современные курорты ОАЭ и Дубай",
       resorts: ["Дубай", "Абу-Даби", "Шарджа", "Рас-эль-Хайма"],
       visaInfo: "Без визы до 30 дней для граждан РК",
-      summary: "Пляжные и городские отели высокого уровня, парки развлечений, шопинг и премиальный сервис.",
+      offerHint: "Городские и пляжные отели 4*–5* • BB / HB / AI",
       departures: [
         {
           id: "ae-cit-year-regular",
@@ -224,7 +255,7 @@ window.LARA_CATALOG = {
           operators: ["Selfie Travel", "Kazunion", "KOMPAS"],
           windowLabel: "Октябрь 2026 – Апрель 2027",
           nightsHint: "6–10 ночей",
-          note: "Высокий пляжный сезон, комфортная температура"
+          note: "Высокий пляжный сезон с комфортной погодой"
         },
         {
           id: "ae-ala-year-regular",
@@ -244,9 +275,12 @@ window.LARA_CATALOG = {
       id: "thailand",
       country: "Таиланд",
       region: "Юго-Восточная Азия",
+      theme: "tropical",
+      image: "assets/theme-tropical.svg",
+      imageAlt: "Тропические острова Таиланда",
       resorts: ["Пхукет", "Паттайя"],
       visaInfo: "Без визы до 30 дней для граждан РК",
-      summary: "Тропические пляжи Андаманского моря, экскурсии по островам, экзотические фрукты и SPA.",
+      offerHint: "Тропические пляжи • Отели 3*–5* BB / HB",
       departures: [
         {
           id: "th-ala-winter-charter",
@@ -258,7 +292,7 @@ window.LARA_CATALOG = {
           operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
           windowLabel: "Октябрь 2026 – Апрель 2027",
           nightsHint: "7–14 ночей",
-          note: "Прямые зимние чартеры на Пхукет и в Бангкок / Паттайю"
+          note: "Прямые зимние чартеры на Пхукет и в Паттайю"
         },
         {
           id: "th-ala-winter-regular",
@@ -290,9 +324,12 @@ window.LARA_CATALOG = {
       id: "vietnam",
       country: "Вьетнам",
       region: "Юго-Восточная Азия",
+      theme: "tropical",
+      image: "assets/theme-tropical.svg",
+      imageAlt: "Тропическое побережье Вьетнама",
       resorts: ["Нячанг", "Фукуок"],
       visaInfo: "Без визы до 30 дней для граждан РК",
-      summary: "Белоснежные пляжи Фукуока, семейные парки VinWonders, свежие морепродукты и доступные цены.",
+      offerHint: "Пляжи Фукуока и Нячанга • Парки VinWonders",
       departures: [
         {
           id: "vn-cit-winter-charter",
@@ -316,7 +353,7 @@ window.LARA_CATALOG = {
           operators: ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"],
           windowLabel: "Октябрь 2026 – Май 2027",
           nightsHint: "7–14 ночей",
-          note: "Широкая полетная программа на Фукуок и в Нячанг"
+          note: "Широкая полётная программа на Фукуок и в Нячанг"
         },
         {
           id: "vn-ala-summer-charter",
@@ -328,7 +365,7 @@ window.LARA_CATALOG = {
           operators: ["Selfie Travel", "Kazunion", "KOMPAS"],
           windowLabel: "Май – Сентябрь 2027",
           nightsHint: "7–12 ночей",
-          note: "Отличный летний пляжный сезон в Нячанге"
+          note: "Комфортный летний пляжный сезон в Нячанге"
         }
       ]
     },
@@ -336,9 +373,12 @@ window.LARA_CATALOG = {
       id: "china",
       country: "Китай",
       region: "Остров Хайнань",
+      theme: "tropical",
+      image: "assets/theme-tropical.svg",
+      imageAlt: "Тропический остров Хайнань и Санья",
       resorts: ["Хайнань", "Санья"],
       visaInfo: "Без визы до 30 дней для граждан РК",
-      summary: "Тропический остров Хайнань, термальные источники, клиники традиционной медицины и чистые бухты.",
+      offerHint: "Термальные источники, медицина и бухты Саньи",
       departures: [
         {
           id: "cn-ala-year-charter",
@@ -382,9 +422,12 @@ window.LARA_CATALOG = {
       id: "india",
       country: "Индия",
       region: "Аравийское море",
+      theme: "beach",
+      image: "assets/theme-beach.svg",
+      imageAlt: "Пляжи Гоа и Аравийское море",
       resorts: ["Гоа"],
       visaInfo: "Электронная виза (e-Visa) — поможем оформить",
-      summary: "Широкие песчаные пляжи Южного и Северного Гоа, аюрведа, закаты и расслабленная атмосфера.",
+      offerHint: "Пляжный отдых, закаты и аюрведа",
       departures: [
         {
           id: "in-ala-winter-charter",
@@ -416,9 +459,12 @@ window.LARA_CATALOG = {
       id: "maldives",
       country: "Мальдивы",
       region: "Индийский океан",
+      theme: "tropical",
+      image: "assets/theme-tropical.svg",
+      imageAlt: "Острова и виллы над водой на Мальдивах",
       resorts: ["Мале / атоллы"],
       visaInfo: "Бесплатная виза по прилёту до 30 дней",
-      summary: "Острова-резорты с виллами над водой, бирюзовые лагуны и приватный отдых высокого класса.",
+      offerHint: "Резорты 4*–5* DeLuxe • Виллы на пляже и воде",
       departures: [
         {
           id: "mv-ala-winter-regular",
@@ -454,7 +500,7 @@ window.LARA_CATALOG = {
           operators: ["Kazunion", "KOMPAS", "Selfie Travel", "ABK"],
           windowLabel: "Круглый год",
           nightsHint: "7–14 ночей",
-          note: "Подбор удобной стыковки из Шымкента с трансфером на резорт"
+          note: "Удобная стыковка из Шымкента + трансфер на резорт"
         }
       ]
     },
@@ -462,9 +508,12 @@ window.LARA_CATALOG = {
       id: "sri-lanka",
       country: "Шри-Ланка",
       region: "Индийский океан",
+      theme: "tropical",
+      image: "assets/theme-tropical.svg",
+      imageAlt: "Побережье Индийского океана на Шри-Ланке",
       resorts: ["Бентота", "Унаватуна", "Хиккадува"],
       visaInfo: "Электронное разрешение ETA / по прилёту",
-      summary: "Океанские пляжи, чайные плантации, сафари со слонами и насыщенные экскурсионные туры.",
+      offerHint: "Океанские пляжи + экскурсии по острову",
       departures: [
         {
           id: "lk-ala-winter-charter",
@@ -496,9 +545,12 @@ window.LARA_CATALOG = {
       id: "georgia",
       country: "Грузия",
       region: "Кавказ и Чёрное море",
+      theme: "mountains",
+      image: "assets/theme-mountains.svg",
+      imageAlt: "Горы Кавказа и побережье Батуми",
       resorts: ["Батуми", "Тбилиси"],
       visaInfo: "Без визы для граждан РК",
-      summary: "Гастрономические путешествия в Тбилиси, летнее море в Батуми, горы Кавказа и гостеприимство.",
+      offerHint: "Море в Батуми, гастротуры и прогулки в Тбилиси",
       departures: [
         {
           id: "ge-cit-summer-regular",
@@ -554,9 +606,12 @@ window.LARA_CATALOG = {
       id: "azerbaijan",
       country: "Азербайджан",
       region: "Каспийское море",
+      theme: "city",
+      image: "assets/theme-city.svg",
+      imageAlt: "Набережная Каспия и архитектура Баку",
       resorts: ["Баку"],
       visaInfo: "Без визы до 90 дней для граждан РК",
-      summary: "Старый город Ичери-Шехер, набережная Каспия, современная архитектура, санатории и кухня.",
+      offerHint: "Сити-туры, Старый город, санатории и кухня",
       departures: [
         {
           id: "az-cit-year-regular",
@@ -588,9 +643,12 @@ window.LARA_CATALOG = {
       id: "qatar",
       country: "Катар",
       region: "Персидский залив",
+      theme: "city",
+      image: "assets/theme-city.svg",
+      imageAlt: "Современная Доха и побережье Катара",
       resorts: ["Доха"],
       visaInfo: "Без визы до 30 дней для граждан РК",
-      summary: "Роскошные пляжные отели Дохи, музеи мирового уровня, пустынные сафари и семейные парки.",
+      offerHint: "Пляжные отели 5*, музеи и семейные парки",
       departures: [
         {
           id: "qa-ala-year-regular",
@@ -634,9 +692,12 @@ window.LARA_CATALOG = {
       id: "indonesia",
       country: "Индонезия",
       region: "Остров Бали",
+      theme: "tropical",
+      image: "assets/theme-tropical.svg",
+      imageAlt: "Тропический остров Бали",
       resorts: ["Бали"],
       visaInfo: "Виза по прилёту (VOA) / e-VOA",
-      summary: "Виллы в Убуде и пляжи Нуса-Дуа, серфинг, рисовые террасы и авторские маршруты.",
+      offerHint: "Виллы в Убуде, пляжи Нуса-Дуа и серфинг",
       departures: [
         {
           id: "id-ala-year-connecting",
@@ -668,9 +729,12 @@ window.LARA_CATALOG = {
       id: "malaysia",
       country: "Малайзия",
       region: "Юго-Восточная Азия",
+      theme: "tropical",
+      image: "assets/theme-tropical.svg",
+      imageAlt: "Остров Лангкави и Малайзия",
       resorts: ["Куала-Лумпур", "Лангкави"],
       visaInfo: "Без визы до 30 дней для граждан РК",
-      summary: "Комбинированные туры: футуристичный Куала-Лумпур и спокойный тропический остров Лангкави.",
+      offerHint: "Комби-туры: мегаполис + тропический остров",
       departures: [
         {
           id: "my-ala-year-regular",
@@ -682,7 +746,7 @@ window.LARA_CATALOG = {
           operators: ["Kazunion", "KOMPAS", "Selfie Travel", "ABK"],
           windowLabel: "Круглый год",
           nightsHint: "7–14 ночей",
-          note: "Прямые регулярные рейсы Алматы – Куала-Лумпур + перелёт на Лангкави"
+          note: "Прямой рейс Алматы – Куала-Лумпур + перелёт на Лангкави"
         },
         {
           id: "my-cit-year-connecting",
@@ -702,9 +766,12 @@ window.LARA_CATALOG = {
       id: "singapore",
       country: "Сингапур",
       region: "Юго-Восточная Азия",
+      theme: "city",
+      image: "assets/theme-city.svg",
+      imageAlt: "Современный Сингапур и бухта Марина-Бэй",
       resorts: ["Сингапур"],
       visaInfo: "Электронная виза — полное сопровождение",
-      summary: "Город будущего, остров Сентоза, сады у залива и отличная комбинация с Бали или Лангкави.",
+      offerHint: "Сити-туры и комбинации с Бали / Лангкави",
       departures: [
         {
           id: "sg-ala-year-connecting",
@@ -736,9 +803,12 @@ window.LARA_CATALOG = {
       id: "other",
       country: "Другие направления",
       region: "Европа и мир",
+      theme: "mountains",
+      image: "assets/theme-mountains.svg",
+      imageAlt: "Индивидуальные маршруты по Европе и миру",
       resorts: ["Европа / индивидуальный подбор"],
       visaInfo: "Оформляем шенген, визы в США, Великобританию и др.",
-      summary: "Италия, Испания, Чехия, Франция, Япония, Южная Корея, круизы и маршруты по вашему запросу.",
+      offerHint: "Европа, круизы, Япония, Корея — под ваш запрос",
       departures: [
         {
           id: "other-cit-year-connecting",

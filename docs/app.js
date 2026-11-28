@@ -2,9 +2,10 @@
  * Lara Travel — Interactive Application Script
  * Handles:
  * 1. Day / Night theme toggle (prefers-color-scheme + localStorage)
- * 2. Scroll progress indicator, mobile drawer & IntersectionObserver reveals
- * 3. Data-driven Direction Explorer powered by window.LARA_CATALOG
- * 4. Smart Multi-Service Inquiry Builder (Tours, Flights, Visas, Insurance)
+ * 2. Scroll progress bar, mobile menu, reveal observer & optional custom logo swap
+ * 3. Hero quick search / jump bar synced with Direction Explorer & Inquiry Builder
+ * 4. Data-driven Direction Explorer with local thematic visuals & graceful fallback
+ * 5. Smart Multi-Service Inquiry Builder (Tours, Flights, Visas, Insurance)
  *    with dynamic child age inputs, live validation, WhatsApp deep-link & copy
  */
 
@@ -74,6 +75,28 @@
     return catalog.destinations.find((d) => d.country === countryName);
   }
 
+  function findDestinationById(destId) {
+    return catalog.destinations.find((d) => d.id === destId);
+  }
+
+  function getVisualMeta(dest, dep) {
+    const preset = (catalog.themeVisuals && catalog.themeVisuals[dest.theme]) || {
+      image: "assets/theme-beach.svg",
+      fallbackGradient: "linear-gradient(135deg, #0B3B52 0%, #00A8B5 55%, #F7941D 100%)"
+    };
+    return {
+      image: (dep && dep.image) || dest.image || preset.image,
+      alt: (dep && dep.imageAlt) || dest.imageAlt || dest.country,
+      fallbackGradient: preset.fallbackGradient
+    };
+  }
+
+  function getMediaFlightPillClass(flightTypeId) {
+    if (flightTypeId === "direct-charter") return "media-pill-charter";
+    if (flightTypeId === "direct-regular") return "media-pill-regular";
+    return "media-pill-connecting";
+  }
+
   /* ------------------------------------------------------------------------
      1. Theme Management (Day / Night)
      ------------------------------------------------------------------------ */
@@ -125,7 +148,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     2. Scroll Progress, Mobile Menu & Reveal Animations
+     2. Scroll Progress, Mobile Menu, Reveal Observer & Custom Logo
      ------------------------------------------------------------------------ */
 
   function initChrome() {
@@ -156,7 +179,6 @@
       });
     }
 
-    // IntersectionObserver scroll reveal
     const revealEls = $$(".reveal");
     if ("IntersectionObserver" in window && revealEls.length) {
       const observer = new IntersectionObserver(
@@ -168,7 +190,7 @@
             }
           });
         },
-        { threshold: 0.1, rootMargin: "0px 0px -30px 0px" }
+        { threshold: 0.08, rootMargin: "0px 0px -24px 0px" }
       );
       revealEls.forEach((el) => observer.observe(el));
     } else {
@@ -195,11 +217,19 @@
   }
 
   /* ------------------------------------------------------------------------
-     3. Populate Catalog-Driven Dropdowns & Operator Strip
+     3. Populate Shared Catalog Selectors & Operator Strip
      ------------------------------------------------------------------------ */
 
   function populateSharedCatalogUI() {
-    // Tour form: Departure city
+    const quickCountry = $("#quick-country");
+    if (quickCountry) {
+      quickCountry.innerHTML =
+        `<option value="all">Все направления (${catalog.destinations.length})</option>` +
+        catalog.destinations
+          .map((d) => `<option value="${d.id}">${d.country}</option>`)
+          .join("");
+    }
+
     const tourCity = $("#tour-city");
     if (tourCity) {
       tourCity.innerHTML = catalog.departureCities
@@ -207,7 +237,6 @@
         .join("");
     }
 
-    // Tour form: Country
     const tourCountry = $("#tour-country");
     if (tourCountry) {
       tourCountry.innerHTML =
@@ -217,7 +246,6 @@
           .join("");
     }
 
-    // Tour form: Operator
     const tourOperator = $("#tour-operator");
     if (tourOperator) {
       tourOperator.innerHTML =
@@ -227,7 +255,6 @@
           .join("");
     }
 
-    // Explorer dropdowns
     const expCountry = $("#filter-country");
     if (expCountry) {
       expCountry.innerHTML =
@@ -246,7 +273,6 @@
           .join("");
     }
 
-    // Operators trust strip
     const strip = $("#operators-strip");
     if (strip) {
       strip.innerHTML =
@@ -256,7 +282,6 @@
           .join("");
     }
 
-    // Set min dates on date inputs
     const today = getTodayIso();
     $$('input[type="date"]').forEach((input) => {
       input.min = today;
@@ -331,7 +356,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Direction Explorer (Active Windows Only)
+     5. Direction Explorer & Hero Quick Search Sync
      ------------------------------------------------------------------------ */
 
   const explorerState = {
@@ -348,17 +373,34 @@
     catalog.destinations.forEach((dest) => {
       dest.departures.forEach((dep) => {
         if (!dep.active) return;
+        const visual = getVisualMeta(dest, dep);
         rows.push({
           ...dep,
           countryId: dest.id,
           country: dest.country,
           region: dest.region,
           visaInfo: dest.visaInfo,
-          summary: dest.summary
+          offerHint: dest.offerHint || "",
+          image: visual.image,
+          imageAlt: visual.alt,
+          fallbackGradient: visual.fallbackGradient
         });
       });
     });
     return rows;
+  }
+
+  function syncFilterControlsUI() {
+    ["city", "season", "flightType"].forEach((group) => {
+      $$(`[data-filter-group="${group}"]`).forEach((btn) => {
+        btn.classList.toggle("is-active", btn.dataset.filterValue === explorerState[group]);
+      });
+    });
+
+    const expCountry = $("#filter-country");
+    const expOperator = $("#filter-operator");
+    if (expCountry) expCountry.value = explorerState.country;
+    if (expOperator) expOperator.value = explorerState.operator;
   }
 
   function updateExplorerResorts() {
@@ -414,7 +456,7 @@
       grid.innerHTML = `
         <div class="empty-state">
           <h3>По выбранным фильтрам программ не найдено</h3>
-          <p>Попробуйте выбрать другой город вылета (например, Алматы или Шымкент), стыковочный перелёт или сбросьте фильтры — мы также подбираем индивидуальные маршруты.</p>
+          <p>Попробуйте выбрать другой город вылета (Шымкент или Алматы), стыковочный перелёт или сбросьте фильтры — мы также подбираем индивидуальные маршруты.</p>
           <button type="button" class="btn btn-secondary btn-sm" id="empty-reset-btn">Сбросить фильтры</button>
         </div>
       `;
@@ -435,81 +477,109 @@
 
         return `
           <article class="dest-card">
-            <div class="dest-card-top">
-              <div>
-                <h3 class="dest-country">${item.country}</h3>
-                <div class="dest-region">${item.region}</div>
+            <div class="dest-media" style="background: ${item.fallbackGradient};">
+              <img
+                src="${item.image}"
+                alt="${item.imageAlt}"
+                class="dest-media-img"
+                loading="lazy"
+                data-card-visual
+              />
+              <div class="dest-media-badges">
+                <span class="media-pill media-pill-city">${city ? city.name : item.city}</span>
+                <span class="media-pill ${getMediaFlightPillClass(item.flightType)}">
+                  ${flight ? flight.shortLabel : item.flightType}
+                </span>
               </div>
-              <span class="city-tag">${city ? city.name : item.city}</span>
+              <span class="dest-media-season">${season ? season.shortLabel : item.season} • ${item.nightsHint}</span>
             </div>
 
-            <div class="dest-badges">
-              <span class="badge ${flight ? flight.badgeClass : ""}">${flight ? flight.label : item.flightType}</span>
-              <span class="season-tag">${season ? season.shortLabel : item.season}</span>
-            </div>
+            <div class="dest-body">
+              <div>
+                <div class="dest-head">
+                  <h3 class="dest-country">${item.country}</h3>
+                  <span class="dest-region">${item.region}</span>
+                </div>
+                ${item.offerHint ? `<div class="dest-offer-hint">${item.offerHint}</div>` : ""}
+              </div>
 
-            <div class="dest-resorts">
-              ${item.resorts.map((r) => `<span class="resort-chip">${r}</span>`).join("")}
-            </div>
+              <div class="dest-resorts">
+                ${item.resorts.map((r) => `<span class="resort-chip">${r}</span>`).join("")}
+              </div>
 
-            <div class="dest-meta">
-              <div><strong>Период вылетов:</strong> ${item.windowLabel} • ${item.nightsHint}</div>
-              <div>${item.note}</div>
-              <div class="dest-operators"><strong>Туроператоры:</strong> ${item.operators.join(", ")}</div>
-            </div>
+              <div class="dest-meta">
+                <div><strong>Период вылетов:</strong> ${item.windowLabel}</div>
+                <div>${item.note}</div>
+                <div class="dest-operators"><strong>Туроператоры:</strong> ${item.operators.join(", ")}</div>
+              </div>
 
-            <button
-              type="button"
-              class="btn btn-secondary btn-sm dest-card-cta"
-              data-select-direction
-              data-country="${item.country}"
-              data-resort="${primaryResort}"
-              data-city="${item.city}"
-              data-flight="${flight ? flight.label : ""}"
-            >
-              Выбрать направление
-            </button>
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm dest-card-cta"
+                data-select-direction
+                data-country="${item.country}"
+                data-resort="${primaryResort}"
+                data-city="${item.city}"
+                data-flight="${flight ? flight.label : ""}"
+              >
+                Выбрать направление
+              </button>
+            </div>
           </article>
         `;
       })
       .join("");
 
-    $$("[data-select-direction]", grid).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const country = btn.dataset.country;
-        const resort = btn.dataset.resort;
-        const city = btn.dataset.city;
-        const flight = btn.dataset.flight;
-
-        switchServiceTab("tours");
-
-        const cityEl = $("#tour-city");
-        const countryEl = $("#tour-country");
-        const flightEl = $("#tour-flight-type");
-        const operatorEl = $("#tour-operator");
-
-        if (cityEl && city) cityEl.value = city;
-        if (countryEl && country) {
-          countryEl.value = country;
-          updateTourResorts(country, resort);
-        }
-        if (flightEl && flight) flightEl.value = flight;
-        if (operatorEl && explorerState.operator !== "all") {
-          operatorEl.value = explorerState.operator;
-        }
-
-        updateMessagePreview();
-
-        const builderCard = $("#inquiry-card");
-        if (builderCard) {
-          builderCard.scrollIntoView({ behavior: "smooth", block: "start" });
-          builderCard.classList.add("is-highlighted");
-          window.setTimeout(() => builderCard.classList.remove("is-highlighted"), 1600);
-        }
-
-        showToast(`Выбрано: ${country} (${resort}) из ${city}`);
+    // Graceful fallback if any local/custom image ever fails to load
+    $$("[data-card-visual]", grid).forEach((img) => {
+      img.addEventListener("error", () => {
+        img.style.display = "none";
       });
     });
+
+    $$("[data-select-direction]", grid).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        prefillTourInquiry({
+          city: btn.dataset.city,
+          country: btn.dataset.country,
+          resort: btn.dataset.resort,
+          flight: btn.dataset.flight,
+          operator: explorerState.operator !== "all" ? explorerState.operator : ""
+        });
+      });
+    });
+  }
+
+  function prefillTourInquiry({ city, country, resort, flight, operator }) {
+    switchServiceTab("tours");
+
+    const cityEl = $("#tour-city");
+    const countryEl = $("#tour-country");
+    const flightEl = $("#tour-flight-type");
+    const operatorEl = $("#tour-operator");
+
+    if (cityEl && city && city !== "all") cityEl.value = city;
+    if (countryEl && country) {
+      countryEl.value = country;
+      updateTourResorts(country, resort || "");
+    }
+    if (flightEl && flight) flightEl.value = flight;
+    if (operatorEl && operator) operatorEl.value = operator;
+
+    updateMessagePreview();
+
+    const builderCard = $("#inquiry-card");
+    if (builderCard) {
+      builderCard.scrollIntoView({ behavior: "smooth", block: "start" });
+      builderCard.classList.add("is-highlighted");
+      window.setTimeout(() => builderCard.classList.remove("is-highlighted"), 1600);
+    }
+
+    if (country) {
+      const suffix = resort ? ` (${resort})` : "";
+      const cityLabel = city && city !== "all" ? ` из ${city}` : "";
+      showToast(`Выбрано: ${country}${suffix}${cityLabel}`);
+    }
   }
 
   function resetExplorerFilters() {
@@ -520,30 +590,18 @@
     explorerState.resort = "all";
     explorerState.operator = "all";
 
-    $$("[data-filter-group]").forEach((btn) => {
-      const isAll = btn.dataset.filterValue === "all";
-      btn.classList.toggle("is-active", isAll);
-    });
-
-    const expCountry = $("#filter-country");
-    const expOperator = $("#filter-operator");
-    if (expCountry) expCountry.value = "all";
-    if (expOperator) expOperator.value = "all";
-
+    syncFilterControlsUI();
     updateExplorerResorts();
     renderExplorer();
   }
 
-  function initExplorer() {
+  function initExplorerAndHeroSearch() {
+    // Explorer filter pills
     $$("[data-filter-group]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const group = btn.dataset.filterGroup;
-        const value = btn.dataset.filterValue;
-        explorerState[group] = value;
-
-        $$(`[data-filter-group="${group}"]`).forEach((b) => {
-          b.classList.toggle("is-active", b === btn);
-        });
+        explorerState[group] = btn.dataset.filterValue;
+        syncFilterControlsUI();
         renderExplorer();
       });
     });
@@ -577,6 +635,42 @@
 
     if (resetBtn) {
       resetBtn.addEventListener("click", resetExplorerFilters);
+    }
+
+    // Hero Quick Search actions
+    const quickFilterBtn = $("#quick-filter-btn");
+    if (quickFilterBtn) {
+      quickFilterBtn.addEventListener("click", () => {
+        explorerState.city = $("#quick-city").value;
+        explorerState.country = $("#quick-country").value;
+        explorerState.season = $("#quick-season").value;
+        explorerState.resort = "all";
+
+        syncFilterControlsUI();
+        updateExplorerResorts();
+        renderExplorer();
+
+        const destSection = $("#destinations");
+        if (destSection) {
+          destSection.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
+    }
+
+    const quickInquiryBtn = $("#quick-inquiry-btn");
+    if (quickInquiryBtn) {
+      quickInquiryBtn.addEventListener("click", () => {
+        const city = $("#quick-city").value;
+        const countryId = $("#quick-country").value;
+        const dest = countryId !== "all" ? findDestinationById(countryId) : null;
+        prefillTourInquiry({
+          city: city !== "all" ? city : "CIT",
+          country: dest ? dest.country : "",
+          resort: "",
+          flight: "",
+          operator: ""
+        });
+      });
     }
 
     updateExplorerResorts();
@@ -811,12 +905,10 @@
   }
 
   function initInquiryBuilder() {
-    // Tabs
     $$(".service-tab").forEach((btn) => {
       btn.addEventListener("click", () => switchServiceTab(btn.dataset.tab));
     });
 
-    // Country -> Resorts binding
     const tourCountry = $("#tour-country");
     if (tourCountry) {
       tourCountry.addEventListener("change", () => {
@@ -825,7 +917,6 @@
       });
     }
 
-    // Quick night pills
     const nightsSelect = $("#tour-nights");
     $$("[data-nights-preset]").forEach((pill) => {
       pill.addEventListener("click", () => {
@@ -835,7 +926,6 @@
       });
     });
 
-    // Dynamic child ages: Tours
     const tourChildren = $("#tour-children");
     if (tourChildren) {
       tourChildren.addEventListener("change", () => {
@@ -849,7 +939,6 @@
       });
     }
 
-    // Dynamic child ages: Flights
     const flightChildren = $("#flight-children");
     if (flightChildren) {
       flightChildren.addEventListener("change", () => {
@@ -863,7 +952,6 @@
       });
     }
 
-    // Flight route mode (roundtrip / oneway)
     $$("[data-route-mode]").forEach((btn) => {
       btn.addEventListener("click", () => {
         flightRouteMode = btn.dataset.routeMode;
@@ -876,7 +964,6 @@
       });
     });
 
-    // Insurance active rest segmented buttons
     $$("[data-active-rest]").forEach((btn) => {
       btn.addEventListener("click", () => {
         insuranceActiveRest = btn.dataset.activeRest;
@@ -885,14 +972,12 @@
       });
     });
 
-    // Live preview updates on any input change inside inquiry card
     const builderCard = $("#inquiry-card");
     if (builderCard) {
       builderCard.addEventListener("input", updateMessagePreview);
       builderCard.addEventListener("change", updateMessagePreview);
     }
 
-    // Installment banner quick CTA
     const installmentCta = $("#installments-apply-btn");
     if (installmentCta) {
       installmentCta.addEventListener("click", () => {
@@ -910,7 +995,6 @@
       });
     }
 
-    // Primary WhatsApp submit
     const waBtn = $("#submit-whatsapp-btn");
     if (waBtn) {
       waBtn.addEventListener("click", () => {
@@ -927,7 +1011,6 @@
       });
     }
 
-    // Secondary Copy button
     const copyBtn = $("#copy-inquiry-btn");
     if (copyBtn) {
       copyBtn.addEventListener("click", async () => {
@@ -973,7 +1056,7 @@
     initTheme();
     initChrome();
     populateSharedCatalogUI();
-    initExplorer();
+    initExplorerAndHeroSearch();
     initInquiryBuilder();
   });
 })();

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Пляжный курорт и закат над морем">
+  <defs>
+    <linearGradient id="skyBeach" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0B3B52" />
+      <stop offset="48%" stop-color="#1E6B7B" />
+      <stop offset="80%" stop-color="#F7941D" />
+      <stop offset="100%" stop-color="#FFD180" />
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="72%" cy="46%" r="34%">
+      <stop offset="0%" stop-color="#FFF4D6" stop-opacity="0.95" />
+      <stop offset="40%" stop-color="#F9B233" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#F7941D" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="seaBeach" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#008E9B" />
+      <stop offset="55%" stop-color="#00A8B5" />
+      <stop offset="100%" stop-color="#0B3B52" />
+    </linearGradient>
+    <linearGradient id="sandBeach" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F6D7A7" />
+      <stop offset="100%" stop-color="#E5AF67" />
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#skyBeach)" />
+  <rect width="640" height="360" fill="url(#sunGlow)" />
+
+  <!-- Warm Sunset Sun -->
+  <circle cx="462" cy="166" r="44" fill="#FFF2CE" opacity="0.95" />
+
+  <!-- Soft Distant Clouds -->
+  <path d="M56 104c18-16 52-16 70 0 14-8 34-4 42 8H38c4-8 10-10 18-8Z" fill="#FFFFFF" opacity="0.22" />
+  <path d="M270 76c14-12 40-12 54 0 12-6 28-2 34 7H254c4-6 9-8 16-7Z" fill="#FFFFFF" opacity="0.18" />
+
+  <!-- Distant Coastal Headland -->
+  <path d="M0 218 Q115 178 245 206 Q320 220 390 216 L390 232 L0 232 Z" fill="#0B3B52" opacity="0.45" />
+
+  <!-- Turquoise Sea -->
+  <rect x="0" y="216" width="640" height="144" fill="url(#seaBeach)" />
+
+  <!-- Sun Reflection Shimmer -->
+  <g fill="#FFE4A8" opacity="0.58">
+    <rect x="424" y="226" width="76" height="5" rx="2.5" />
+    <rect x="436" y="238" width="56" height="4" rx="2" />
+    <rect x="418" y="250" width="84" height="4" rx="2" opacity="0.65" />
+    <rect x="442" y="263" width="44" height="3.5" rx="1.75" opacity="0.55" />
+  </g>
+
+  <!-- Gentle Surf & Warm Beach Arc -->
+  <path d="M0 296 Q175 268 360 300 Q505 325 640 298 L640 360 L0 360 Z" fill="#FFFFFF" opacity="0.28" />
+  <path d="M0 310 Q180 282 365 314 Q515 338 640 314 L640 360 L0 360 Z" fill="url(#sandBeach)" />
+
+  <!-- Resort Umbrella Silhouette -->
+  <g transform="translate(154, 246)">
+    <line x1="28" y1="14" x2="22" y2="66" stroke="#0B3B52" stroke-width="3" stroke-linecap="round" />
+    <path d="M0 20 Q28 -6 56 20 Q42 15 28 18 Q14 15 0 20 Z" fill="#F7941D" />
+    <path d="M14 17 Q28 -4 42 17 Q35 16 28 18 Q21 16 14 17 Z" fill="#FFFFFF" opacity="0.85" />
+  </g>
+
+  <!-- Foreground Left Palm Tree -->
+  <g fill="#082A3B">
+    <path d="M46 360 C54 282, 70 218, 98 156 L108 160 C82 220, 68 282, 62 360 Z" />
+    <path d="M102 158 C64 128, 22 132, -4 156 C28 148, 66 150, 100 166 Z" />
+    <path d="M104 156 C86 112, 108 76, 148 74 C124 94, 112 122, 108 156 Z" />
+    <path d="M106 159 C144 132, 184 138, 206 164 C174 154, 140 156, 106 168 Z" />
+    <path d="M100 162 C68 164, 42 182, 30 208 C54 188, 76 178, 102 170 Z" />
+  </g>
+</svg>

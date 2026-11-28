@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360" role="img" aria-label="Тропический остров и бирюзовая лагуна">
+  <defs>
+    <linearGradient id="skyTrop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#008996" />
+      <stop offset="52%" stop-color="#38C6D0" />
+      <stop offset="100%" stop-color="#FFE1A8" />
+    </linearGradient>
+    <linearGradient id="lagoon" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00C2CB" />
+      <stop offset="58%" stop-color="#0095A3" />
+      <stop offset="100%" stop-color="#0B3B52" />
+    </linearGradient>
+    <linearGradient id="islandSand" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#FFF0CC" />
+      <stop offset="100%" stop-color="#F2C88B" />
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="360" fill="url(#skyTrop)" />
+
+  <!-- Tropical Sun -->
+  <circle cx="520" cy="96" r="36" fill="#FFF7DF" opacity="0.95" />
+  <circle cx="520" cy="96" r="64" fill="#F9B233" opacity="0.22" />
+
+  <!-- Soft Clouds -->
+  <path d="M90 88c16-14 48-14 64 0 12-6 30-2 36 8H74c3-7 9-9 16-8Z" fill="#FFFFFF" opacity="0.45" />
+  <path d="M316 64c12-10 34-10 46 0 10-5 24-2 28 6H304c3-5 7-7 12-6Z" fill="#FFFFFF" opacity="0.34" />
+
+  <!-- Distant Emerald Islets -->
+  <path d="M22 214 Q86 164 166 214 Z" fill="#0D5E6B" opacity="0.58" />
+  <path d="M430 214 Q498 158 588 214 Z" fill="#0B4F5C" opacity="0.5" />
+
+  <!-- Crystal Lagoon -->
+  <rect x="0" y="212" width="640" height="148" fill="url(#lagoon)" />
+
+  <!-- Shallow Turquoise Reef Glow -->
+  <ellipse cx="320" cy="272" rx="210" ry="38" fill="#63F0F5" opacity="0.24" />
+
+  <!-- Overwater Bungalows & Jetty -->
+  <g stroke="#0B3B52" stroke-width="2.2">
+    <line x1="176" y1="242" x2="366" y2="242" stroke="#F6D7A7" stroke-width="4" />
+    <!-- Pier legs -->
+    <line x1="196" y1="244" x2="196" y2="262" />
+    <line x1="234" y1="244" x2="234" y2="262" />
+    <line x1="272" y1="244" x2="272" y2="262" />
+    <line x1="310" y1="244" x2="310" y2="262" />
+    <line x1="348" y1="244" x2="348" y2="262" />
+  </g>
+  <!-- Bungalow 1 -->
+  <g transform="translate(200, 198)">
+    <rect x="8" y="22" width="38" height="22" fill="#FFF5E1" rx="2" />
+    <polygon points="0,24 27,4 54,24" fill="#F7941D" />
+    <rect x="22" y="29" width="10" height="15" fill="#0B3B52" rx="1" />
+  </g>
+  <!-- Bungalow 2 -->
+  <g transform="translate(290, 194)">
+    <rect x="8" y="24" width="42" height="24" fill="#FFF5E1" rx="2" />
+    <polygon points="0,26 29,4 58,26" fill="#E67E15" />
+    <rect x="24" y="31" width="10" height="17" fill="#0B3B52" rx="1" />
+  </g>
+
+  <!-- Foreground Sand Spit -->
+  <path d="M350 360 Q470 290 640 288 L640 360 Z" fill="url(#islandSand)" />
+
+  <!-- Curved Right Palm Silhouette -->
+  <g fill="#083244">
+    <path d="M594 360 C584 294, 566 238, 536 184 L526 188 C554 240, 570 296, 578 360 Z" />
+    <path d="M532 186 C492 162, 452 166, 428 190 C460 180, 496 182, 530 194 Z" />
+    <path d="M530 184 C506 146, 520 112, 558 106 C538 126, 532 152, 536 184 Z" />
+    <path d="M534 186 C568 160, 608 164, 634 188 C600 178, 568 180, 536 194 Z" />
+    <path d="M528 190 C498 196, 474 214, 464 238 C486 218, 506 206, 530 198 Z" />
+  </g>
+</svg>
