@@ -6,7 +6,7 @@
   <title>Lara Travel — Турагентство в Шымкенте | Туры, авиабилеты, визы и страховки</title>
   <meta
     name="description"
-    content="Турагентство Lara Travel в Шымкенте (менеджер Лаура). Быстрый пошаговый подбор туров, авиабилетов, виз и медстраховок с вылетом из Шымкента (CIT) и Алматы (ALA), рассрочка Kaspi 12/24 и Halyk Bank."
+    content="Турагентство Lara Travel в Шымкенте (менеджер Лаура). Пошаговый подбор туров, авиабилетов, виз и медстраховок с вылетом из Шымкента (CIT) и Алматы (ALA), рассрочка Kaspi 12/24 и Halyk Bank."
   />
   <meta name="theme-color" content="#F5F5F7" />
 
@@ -17,13 +17,22 @@
     rel="stylesheet"
   />
 
-  <!-- Inline theme bootstrap to prevent flash before CSS paint -->
+  <!-- Pre-paint theme & draft appearance bootstrap to prevent FOUC -->
   <script>
     (function () {
       try {
-        var saved = localStorage.getItem("lara_travel_theme");
-        var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-        document.documentElement.setAttribute("data-theme", saved || (dark ? "dark" : "light"));
+        var userTheme = localStorage.getItem("lara_travel_theme");
+        var draftRaw = localStorage.getItem("lara_travel_content_draft_v1");
+        var defTheme = "system";
+        if (draftRaw) {
+          var draft = JSON.parse(draftRaw);
+          if (draft && draft.settings && draft.settings.defaultTheme) {
+            defTheme = draft.settings.defaultTheme;
+          }
+        }
+        var sysDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var resolved = userTheme || (defTheme === "dark" || defTheme === "light" ? defTheme : (sysDark ? "dark" : "light"));
+        document.documentElement.setAttribute("data-theme", resolved);
       } catch (e) {}
     })();
   </script>
@@ -61,35 +70,19 @@
               <path d="M90 44 C98 38, 105 40, 108 46 C102 43, 96 43, 90 46 Z" />
               <path d="M88 45 C82 44, 76 47, 74 52 C79 49, 84 48, 89 47 Z" />
             </g>
-            <text
-              x="54"
-              y="66"
-              text-anchor="middle"
-              fill="#F7941D"
-              font-family="'Pacifico', 'Brush Script MT', cursive"
-              font-size="31"
-            >Lara</text>
-            <text
-              x="60"
-              y="87"
-              text-anchor="middle"
-              fill="#0B3B52"
-              font-family="-apple-system, 'Inter', sans-serif"
-              font-size="9.5"
-              font-weight="800"
-              letter-spacing="1.6"
-            >- TRAVEL -</text>
+            <text x="54" y="66" text-anchor="middle" fill="#F7941D" font-family="'Pacifico', 'Brush Script MT', cursive" font-size="31">Lara</text>
+            <text x="60" y="87" text-anchor="middle" fill="#0B3B52" font-family="-apple-system, 'Inter', sans-serif" font-size="9.5" font-weight="800" letter-spacing="1.6">- TRAVEL -</text>
           </svg>
         </span>
         <span class="brand-copy">
-          <span class="brand-title">Lara Travel</span>
-          <span class="brand-sub">Шымкент • Менеджер Лаура</span>
+          <span class="brand-title" data-setting="agencyName">Lara Travel</span>
+          <span class="brand-sub" data-setting="agencySub">Шымкент • Менеджер Лаура</span>
         </span>
       </a>
 
       <nav class="header-nav" aria-label="Основная навигация">
         <a href="#destinations">Направления</a>
-        <a href="#hot">Горящие</a>
+        <a href="#hot" id="nav-hot-link">Горящие</a>
         <a href="#contacts">Контакты</a>
       </nav>
 
@@ -116,7 +109,7 @@
           rel="noopener noreferrer"
           class="wa-pill tactile"
           id="header-wa-link"
-          aria-label="Написать Лауре в WhatsApp"
+          aria-label="Написать в WhatsApp"
         >
           <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.49 0 .14 5.34.14 11.91c0 2.1.55 4.15 1.59 5.95L0 24l6.33-1.66a11.88 11.88 0 0 0 5.73 1.46h.01c6.57 0 11.92-5.34 11.92-11.91 0-3.18-1.24-6.17-3.47-8.41Zm-8.46 18.3h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.21-3.76.99 1-3.66-.24-.38a9.86 9.86 0 0 1-1.52-5.23c0-5.46 4.45-9.9 9.93-9.9 2.65 0 5.14 1.03 7.01 2.91a9.84 9.84 0 0 1 2.9 7c0 5.46-4.45 9.86-9.91 9.86Zm5.44-7.42c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.08-.3-.15-1.25-.46-2.39-1.47-.88-.79-1.48-1.76-1.65-2.06-.17-.3-.02-.46.13-.6.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.61-.92-2.21-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.08-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.22 3.08c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.36.2 1.88.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35Z"/>
@@ -129,16 +122,16 @@
 
   <main id="top">
     <!-- ====================================================================
-         2. Clean Hero + 4 Service Cards + Interactive Country Launcher
+         2. Clean Hero + Dynamic Service Cards + Country Launcher
          ==================================================================== -->
     <section class="hero-section" id="destinations">
-      <div class="hero-backdrop" aria-hidden="true">
-        <img src="assets/hero-backdrop.jpg" alt="" fetchpriority="high" />
+      <div class="hero-backdrop" id="hero-backdrop-wrap" aria-hidden="true">
+        <img src="assets/hero-backdrop.jpg" id="hero-backdrop-img" alt="" fetchpriority="high" />
       </div>
 
       <div class="container">
         <div class="hero-header reveal">
-          <span class="hero-eyebrow">
+          <span class="hero-eyebrow" id="hero-promo-badge" data-section-block="promoBanner">
             <span class="eyebrow-dot" aria-hidden="true"></span>
             <span data-setting="promoBanner">Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК</span>
           </span>
@@ -150,9 +143,9 @@
           </p>
         </div>
 
-        <!-- 4 Floating Service Cards (SF Symbols SVG style) -->
-        <div class="service-grid">
-          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 0ms;" data-open-service="tours">
+        <!-- Symmetrical Service Cards (SF-Symbols SVG style) -->
+        <div class="service-grid" id="service-grid" data-cols="4">
+          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 0ms;" data-open-service="tours" data-service-card="tours">
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <circle cx="12" cy="12" r="9.5"></circle>
@@ -169,7 +162,7 @@
             </span>
           </button>
 
-          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 50ms;" data-open-service="flights">
+          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 50ms;" data-open-service="flights" data-service-card="flights">
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"></path>
@@ -185,7 +178,7 @@
             </span>
           </button>
 
-          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 100ms;" data-open-service="visas">
+          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 100ms;" data-open-service="visas" data-service-card="visas">
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <rect x="4" y="2.5" width="16" height="19" rx="2.5"></rect>
@@ -203,7 +196,7 @@
             </span>
           </button>
 
-          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 150ms;" data-open-service="insurance">
+          <button type="button" class="service-card glass-card sheen tactile reveal" style="--d: 150ms;" data-open-service="insurance" data-service-card="insurance">
             <span class="service-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24">
                 <path d="M12 21.5s7.5-3.8 7.5-9.5V5.5L12 2.5 4.5 5.5V12c0 5.7 7.5 9.5 7.5 9.5z"></path>
@@ -222,7 +215,7 @@
         </div>
 
         <!-- Clean Country Destination Selector -->
-        <div class="destination-panel glass-card sheen reveal">
+        <div class="destination-panel glass-card sheen reveal" id="destination-panel">
           <div class="destination-panel-head">
             <span class="panel-label">Куда хотите полететь?</span>
             <span class="panel-hint">Нажмите на страну — мастер откроется с этим направлением</span>
@@ -230,7 +223,7 @@
 
           <div class="country-tiles-grid" id="country-tiles-grid"></div>
 
-          <div class="expand-row">
+          <div class="expand-row" id="country-expand-row">
             <button type="button" class="expand-pill tactile" id="toggle-all-countries" aria-expanded="false">
               <span id="toggle-all-label">Все 16 направлений</span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -244,39 +237,39 @@
     </section>
 
     <!-- ====================================================================
-         3. Curated Hot Tours (Strictly 4 Cards Max)
+         3. Curated Hot Tours (Configurable 3 / 4 / 6 Limit)
          ==================================================================== -->
-    <section class="page-section" id="hot">
+    <section class="page-section" id="hot" data-section-block="hotTours">
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <h2 class="section-title">Горящие подборки</h2>
-            <p class="section-sub">4 актуальных направления из Шымкента и Алматы — нажмите, чтобы уточнить даты и цену</p>
+            <h2 class="section-title" data-setting="hotSectionTitle">Горящие подборки</h2>
+            <p class="section-sub" data-setting="hotSectionSub">Актуальные направления из Шымкента и Алматы — нажмите, чтобы уточнить даты и цену</p>
           </div>
-          <button type="button" class="btn btn-glass tactile" data-open-service="tours">
+          <button type="button" class="btn btn-glass tactile" data-open-service="tours" id="hot-custom-btn">
             Свой подбор тура
           </button>
         </div>
 
-        <div class="hot-grid" id="hot-grid"></div>
+        <div class="hot-grid" id="hot-grid" data-limit="4"></div>
       </div>
     </section>
 
     <!-- ====================================================================
-         4. Apple-Style Bento Grid (Installments, Why Us, Office & 2GIS 5.0)
+         4. Apple-Style Bento Grid (Auto-Symmetrical Cards)
          ==================================================================== -->
     <section class="page-section" id="contacts">
       <div class="container">
         <div class="section-header reveal">
           <div>
-            <h2 class="section-title">Lara Travel в Шымкенте</h2>
+            <h2 class="section-title"><span data-setting="agencyName">Lara Travel</span> в Шымкенте</h2>
             <p class="section-sub">Рассрочка, проверенные туроператоры РК, офис в БЦ Altura и рейтинг 5.0 в 2GIS</p>
           </div>
         </div>
 
-        <div class="bento-grid">
+        <div class="bento-grid" id="bento-grid">
           <!-- Bento 1: Kaspi & Halyk Installments -->
-          <article class="bento-card bento-installment bento-span-7 glass-card sheen reveal">
+          <article class="bento-card bento-installment bento-span-7 glass-card sheen reveal" id="bento-installments-card" data-section-block="bentoInstallments">
             <span class="bento-kicker">Рассрочка без переплаты</span>
             <h3 class="bento-title" data-setting="installmentsTitle">Kaspi Bank (12 / 24 мес.) и Halyk Bank</h3>
             <p class="bento-text" data-setting="installmentsText">
@@ -286,7 +279,7 @@
               <span class="bank-chip"><span class="bank-dot kaspi" aria-hidden="true"></span>Kaspi • 12 и 24 мес.</span>
               <span class="bank-chip"><span class="bank-dot halyk" aria-hidden="true"></span>Halyk Bank • Рассрочка</span>
             </div>
-            <div style="margin-top: auto; padding-top: 6px;">
+            <div class="bento-card-foot">
               <button type="button" class="btn btn-white tactile" id="bento-installment-btn">
                 Рассчитать тур в рассрочку
               </button>
@@ -294,30 +287,17 @@
           </article>
 
           <!-- Bento 2: Why Lara Travel & KZ Operators -->
-          <article class="bento-card bento-span-5 glass-card sheen reveal" style="--d: 60ms;">
-            <span class="bento-kicker">Почему Lara Travel</span>
+          <article class="bento-card bento-span-5 glass-card sheen reveal" id="bento-why-card" data-section-block="bentoInstallments" style="--d: 60ms;">
+            <span class="bento-kicker">Почему <span data-setting="agencyName">Lara Travel</span></span>
             <h3 class="bento-title">Все туроператоры РК в одном окне</h3>
-            <ul class="why-list">
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-                <span>Сравниваем прямые чартеры и регулярные рейсы из CIT и ALA</span>
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-                <span>Туры, авиабилеты, визы и страховки без лишней беготни</span>
-              </li>
-              <li>
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
-                <span>Личное сопровождение Лауры до возвращения домой</span>
-              </li>
-            </ul>
+            <ul class="why-list" id="why-list"></ul>
             <div class="operator-chips" id="bento-operators"></div>
           </article>
 
-          <!-- Bento 3: Office & Contacts -->
-          <article class="bento-card bento-span-6 glass-card sheen reveal">
+          <!-- Bento 3: Office, Contacts & Socials -->
+          <article class="bento-card bento-span-6 glass-card sheen reveal" id="bento-contacts-card">
             <span class="bento-kicker">Контакты и офис</span>
-            <h3 class="bento-title">Ждём вас в БЦ Altura или онлайн</h3>
+            <h3 class="bento-title">Ждём вас в офисе или онлайн</h3>
             <div class="contact-items">
               <div class="contact-item">
                 <span class="contact-icon" aria-hidden="true">
@@ -349,10 +329,12 @@
                 </div>
               </div>
             </div>
+
+            <div class="social-pills" id="contact-socials" style="display: none;"></div>
           </article>
 
           <!-- Bento 4: Verified 2GIS Card -->
-          <article class="bento-card bento-span-6 glass-card sheen reveal" style="--d: 60ms;">
+          <article class="bento-card bento-span-6 glass-card sheen reveal" id="bento-twogis-card" data-section-block="twoGisCard" style="--d: 60ms;">
             <span class="bento-kicker">Подтверждено в 2GIS</span>
             <h3 class="bento-title">Высокий рейтинг клиентов</h3>
 
@@ -375,7 +357,7 @@
               <footer id="twogis-quote-author">— Aygul Esengeldieva, отзыв в 2GIS (28 января 2026)</footer>
             </blockquote>
 
-            <div style="margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px;">
+            <div class="bento-actions-row">
               <a
                 href="https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16"
                 target="_blank"
@@ -385,7 +367,7 @@
               >
                 Отзывы и маршрут в 2GIS
               </a>
-              <button type="button" class="btn btn-glass tactile" data-open-service="tours">
+              <button type="button" class="btn btn-glass tactile" data-open-wizard-any>
                 Оставить заявку
               </button>
             </div>
@@ -396,38 +378,54 @@
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
-      <span id="footer-copy-address">© 2026 Lara Travel, Шымкент • пр. Тауке хана 92, БЦ Altura, оф. 105</span>
-      <div class="footer-links">
-        <a href="tel:+77755414448" id="footer-phone-link">+7 775 541 44 48</a>
-        <a href="mailto:Laratravel@mail.ru" id="footer-email-link">Laratravel@mail.ru</a>
-        <a
-          href="https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16"
-          target="_blank"
-          rel="noopener noreferrer"
-          id="footer-2gis-link"
-        >2GIS</a>
-        <a href="admin.html" class="footer-admin-link">Кабинет</a>
+    <div class="container footer-stack">
+      <div class="footer-inner">
+        <div class="footer-brand-row">
+          <span class="brand-avatar footer-avatar" data-logo-slot aria-hidden="true">
+            <svg data-logo-fallback viewBox="0 0 120 120">
+              <circle cx="60" cy="60" r="56" fill="#FFFFFF" />
+              <circle cx="60" cy="60" r="53" fill="none" stroke="#00A8B5" stroke-width="6" />
+              <text x="58" y="68" text-anchor="middle" fill="#F7941D" font-family="'Pacifico', cursive" font-size="31">Lara</text>
+            </svg>
+          </span>
+          <span id="footer-copy-address">© 2026 Lara Travel, Шымкент • пр. Тауке хана 92, БЦ Altura, оф. 105</span>
+        </div>
+
+        <div class="footer-links">
+          <a href="tel:+77755414448" id="footer-phone-link">+7 775 541 44 48</a>
+          <a href="mailto:Laratravel@mail.ru" id="footer-email-link">Laratravel@mail.ru</a>
+          <a
+            href="https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16"
+            target="_blank"
+            rel="noopener noreferrer"
+            id="footer-2gis-link"
+          >2GIS</a>
+          <span id="footer-socials" class="footer-socials"></span>
+          <a href="admin.html" class="footer-admin-link">Кабинет</a>
+        </div>
       </div>
+
+      <p class="footer-disclaimer" data-setting="footerDisclaimer">
+        Цены на сайте носят ознакомительный характер — точный расчёт на ваши даты уточняйте у менеджера.
+      </p>
     </div>
   </footer>
 
   <!-- Subtle Draft Preview Banner (shown ONLY when local admin draft overrides exist) -->
   <div class="draft-pill" id="draft-preview-pill" role="status" aria-live="polite" style="display: none;">
-    <span>Режим предпросмотра черновика</span>
+    <span>Черновик</span>
     <a href="admin.html" class="draft-pill-link">Кабинет</a>
     <button type="button" class="draft-pill-btn" id="draft-clear-btn">Сбросить</button>
   </div>
 
   <!-- Single Discreet Floating Wizard Launcher -->
-  <button type="button" class="floating-launcher tactile" id="floating-launcher">
+  <button type="button" class="floating-launcher tactile" id="floating-launcher" data-section-block="floatingLauncher">
     <span class="launcher-dot" aria-hidden="true"></span>
-    <span>Подобрать с Лаурой</span>
+    <span id="floating-launcher-label">Подобрать с Лаурой</span>
   </button>
 
   <!-- ======================================================================
        Floating Step-by-Step Interactive Wizard (Liquid Glass Sheet)
-       Zero native <select>, zero native <input type="date">
        ====================================================================== -->
   <div class="wizard-backdrop" id="wizard-backdrop" aria-hidden="true">
     <div class="wizard-sheet" id="wizard-sheet" role="dialog" aria-modal="true" aria-labelledby="wizard-step-label">

@@ -1,165 +1,97 @@
 /**
- * Lara Travel — Apple-Style Admin Cabinet Logic (`docs/admin.html`)
+ * Lara Travel — Two-Mode Apple Admin Cabinet («Простой» & «Профи») (`docs/admin.js`)
  *
- * Upgraded in full UX audit:
- * - Zero native `<select>` and zero native `<input type="date">`: custom Apple Calendar
- *   with month-flip animation inside the Tour Editor modal
- * - No duplicate country text field: custom country input renders ONLY for "Другие направления"
- *   or custom countries outside the catalog
- * - Persistent Sync Status Pill (amber "Есть неопубликованные правки" vs green "Синхронизировано с сайтом")
- *   + instant localStorage draft sync on every tour/setting edit so Admin and Main Site never diverge
- * - Full 2GIS count controls (`twoGisRatingsCount` + `twoGisReviewsCount` + `twoGisQuoteAuthor`)
- * - Sliding `UISegmentedControl` indicators + mobile swipe-down bottom sheet dismiss
+ * - Mode «Простой»: fast daily tour management (search, filters, Active/Hot switches,
+ *   Edit, 1-click Duplicate, Delete, Add/Edit sheet with custom Apple Calendar)
+ * - Mode «Профи»: full no-code customizer in 6 Apple Liquid Glass cards
+ *   (Logo avatar & favicon, Hero backdrop + dimming + orbs + default theme + accent palette,
+ *   Texts + advantages + section visibility, Active services + hot limit + featured countries,
+ *   Contacts + WhatsApp greeting + 2GIS + Instagram/Telegram, GitHub publish + payload KB + JSON export/import + reset)
  */
 
 (function () {
   "use strict";
 
   const catalog = window.LARA_CATALOG;
+  const ui = window.LARA_UI;
+  if (!catalog || !ui) return;
+
+  const {
+    MONTHS_RU,
+    WEEKDAYS_RU,
+    escapeHtml: esc,
+    toIso,
+    isoToRuDate,
+    ruDateToIso,
+    formatPrice,
+    showToast,
+    syncSegmentedIndicators,
+    applyBrandAndAppearance,
+    compressImageFile
+  } = ui;
+
   const STORAGE_THEME_KEY = "lara_travel_theme";
   const DRAFT_STORAGE_KEY = "lara_travel_content_draft_v1";
   const AUTH_SESSION_KEY = "lara_admin_auth_v1";
+  const ADMIN_MODE_KEY = "lara_admin_mode_v1";
   const GITHUB_PAT_KEY = "lara_github_pat_v1";
   const GH_REPO = "KingKemal/lara-travel";
   const GH_FILE_PATH = "docs/data/content.json";
   const GH_BRANCH = "main";
 
-  const MONTHS_RU = [
-    "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-  ];
-  const WEEKDAYS_RU = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-
-  const BUILTIN_IMAGES = [
-    { label: "Семейный отель", path: "assets/cat-family.jpg" },
-    { label: "Пляж и море", path: "assets/cat-beach.jpg" },
-    { label: "Дубай / Город", path: "assets/cat-city.jpg" },
-    { label: "Тропики / Остров", path: "assets/cat-tropical.jpg" },
-    { label: "Горы и бухта", path: "assets/cat-mountains.jpg" },
-    { label: "Закат у моря", path: "assets/hero-backdrop.jpg" }
-  ];
-
   const PROMO_BADGES = ["", "Хит", "Акция", "Горящий", "Рассрочка 0%"];
   const STARS_LIST = ["3*", "4*", "5*", "5* DeLuxe"];
   const MEALS_LIST = ["RO", "BB", "HB", "FB", "AI", "UAI"];
 
-  const SETTING_KEYS = [
+  const TEXT_SETTING_KEYS = [
+    "agencyName",
+    "agencySub",
+    "manager",
     "promoBanner",
     "tagline",
     "subtitle",
-    "phoneDisplay",
-    "whatsappNumber",
-    "email",
-    "address",
-    "hours",
-    "hoursNote",
+    "hotSectionTitle",
+    "hotSectionSub",
     "installmentsTitle",
     "installmentsText",
+    "footerDisclaimer",
+    "phoneDisplay",
+    "whatsappNumber",
+    "whatsappGreeting",
+    "email",
+    "address",
+    "district",
+    "hours",
+    "hoursNote",
     "twoGisRating",
     "twoGisRatingsCount",
     "twoGisReviewsCount",
     "twoGisUrl",
     "twoGisQuote",
-    "twoGisQuoteAuthor"
+    "twoGisQuoteAuthor",
+    "instagramUrl",
+    "telegramUrl"
   ];
-
   const NUMERIC_SETTINGS = new Set(["twoGisRatingsCount", "twoGisReviewsCount"]);
 
-  let state = {
-    content: { settings: {}, tours: [] },
+  const $ = (sel, scope = document) => scope.querySelector(sel);
+  const $$ = (sel, scope = document) => Array.from(scope.querySelectorAll(sel));
+
+  const state = {
+    mode: window.localStorage.getItem(ADMIN_MODE_KEY) === "pro" ? "pro" : "simple",
+    content: { settings: catalog.cloneDefaults(), tours: [] },
     liveSnapshotJson: "",
     filter: "all",
     search: "",
     editingTour: null,
-    edCalView: {
-      year: new Date().getFullYear(),
-      month: new Date().getMonth(),
-      flipDir: ""
-    }
+    confirmResetDefaults: false,
+    edCalView: { year: new Date().getFullYear(), month: new Date().getMonth(), flipDir: "" }
   };
-
-  function $(sel, scope = document) {
-    return scope.querySelector(sel);
-  }
-
-  function $$(sel, scope = document) {
-    return Array.from(scope.querySelectorAll(sel));
-  }
-
-  function esc(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-  }
-
-  function pad2(n) {
-    return String(n).padStart(2, "0");
-  }
-
-  function toIso(date) {
-    return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
-  }
-
-  function isoToRuDate(iso) {
-    if (!iso) return "";
-    const parts = iso.split("-");
-    if (parts.length !== 3) return iso;
-    return `${parts[2]}.${parts[1]}.${parts[0]}`;
-  }
-
-  function ruDateToIso(ruStr) {
-    const m = String(ruStr || "").trim().match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-    if (!m) return "";
-    return `${m[3]}-${m[2]}-${m[1]}`;
-  }
-
-  function formatPrice(amount, currency = "₸") {
-    const num = Number(amount);
-    if (!Number.isFinite(num) || num <= 0) return "по запросу";
-    return `${num.toLocaleString("ru-RU")} ${currency}`;
-  }
-
-  function showToast(msg) {
-    const el = $("#app-toast");
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add("is-visible");
-    window.clearTimeout(showToast._t);
-    showToast._t = window.setTimeout(() => el.classList.remove("is-visible"), 2600);
-  }
-
-  /* ------------------------------------------------------------------------
-     Sliding UISegmentedControl Indicator Engine
-     ------------------------------------------------------------------------ */
-
-  function syncSegmentedIndicators(scope = document) {
-    $$(".ios-segmented", scope).forEach((group) => {
-      const activeBtn = group.querySelector(".ios-seg-btn.is-active");
-      if (!activeBtn) return;
-      let ind = group.querySelector(".ios-seg-indicator");
-      if (!ind) {
-        ind = document.createElement("span");
-        ind.className = "ios-seg-indicator";
-        ind.setAttribute("aria-hidden", "true");
-        group.prepend(ind);
-      }
-      const w = activeBtn.offsetWidth;
-      const x = activeBtn.offsetLeft;
-      if (w > 0) {
-        group.classList.add("has-indicator");
-        ind.style.width = `${w}px`;
-        ind.style.transform = `translateX(${x}px)`;
-        ind.style.opacity = "1";
-      }
-    });
-  }
 
   window.addEventListener("resize", () => syncSegmentedIndicators(document), { passive: true });
 
   /* ------------------------------------------------------------------------
-     Theme Switcher (Sliding Segmented Control synced with Main Site)
+     Theme Switcher (Synced with Main Site)
      ------------------------------------------------------------------------ */
 
   function initTheme() {
@@ -196,12 +128,12 @@
   }
 
   /* ------------------------------------------------------------------------
-     Canonical Content Snapshot & Instant Draft Sync
+     Canonical Content Normalization, Sync Status & Payload Size
      ------------------------------------------------------------------------ */
 
   function normalizeContent(raw) {
     return {
-      settings: Object.assign({}, (raw && raw.settings) || {}),
+      settings: catalog.mergeSettings(raw && raw.settings),
       tours: Array.isArray(raw && raw.tours) ? raw.tours.map((t) => Object.assign({}, t)) : []
     };
   }
@@ -211,23 +143,52 @@
     return JSON.stringify(state.content) !== state.liveSnapshotJson;
   }
 
+  function updatePayloadIndicator() {
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(state.content, null, 2)).length;
+    const kb = (jsonBytes / 1024).toFixed(1);
+    const txt = $("#payload-size-text");
+    const badge = $("#payload-size-badge");
+    const isWarn = jsonBytes > 650 * 1024;
+    if (txt) txt.textContent = `Размер content.json: ${kb} КБ`;
+    if (badge) {
+      badge.classList.toggle("is-warn", isWarn);
+      badge.textContent = isWarn ? "Много тяжёлых фото (>650 КБ)" : "Оптимально";
+    }
+  }
+
+  function refreshAdminBrandPreview() {
+    const s = state.content.settings;
+    applyBrandAndAppearance(s);
+    $$("[data-admin-brand-name]").forEach((el) => {
+      el.textContent = s.agencyName || "Lara Travel";
+    });
+    const logoLabel = $("#logo-status-label");
+    if (logoLabel) {
+      logoLabel.textContent = s.logoDataUrl
+        ? "Установлен свой логотип (обновлён везде + favicon)"
+        : "Стандартный векторный логотип";
+    }
+  }
+
   function syncDraftAndStatus() {
     const unsynced = isContentUnsynced();
     if (unsynced) {
       try {
         window.localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(state.content));
       } catch (e) {
-        console.warn("Failed saving draft to localStorage:", e);
+        showToast("Превышен лимит памяти браузера — уменьшите количество загруженных фото");
       }
     } else {
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
     }
+    refreshAdminBrandPreview();
     updateStatusIndicator();
     updatePublishStats();
+    updatePayloadIndicator();
   }
 
   async function loadContent(ignoreDraft = false) {
-    let remote = { settings: {}, tours: [] };
+    let remote = normalizeContent({});
     try {
       const res = await fetch(`data/content.json?v=${Date.now()}`, { cache: "no-store" });
       if (res.ok) {
@@ -246,9 +207,7 @@
         const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY);
         if (raw) {
           const draft = JSON.parse(raw);
-          if (draft && typeof draft === "object") {
-            working = normalizeContent(draft);
-          }
+          if (draft && typeof draft === "object") working = normalizeContent(draft);
         }
       } catch (e) {
         console.warn("Draft parse ignored.");
@@ -256,34 +215,30 @@
     }
 
     state.content = working;
+    refreshAdminBrandPreview();
     updateStatusIndicator();
     renderToursList();
-    populateSettingsForm();
+    populateProForm();
     updatePublishStats();
-    window.requestAnimationFrame(() => syncSegmentedIndicators(document));
+    updatePayloadIndicator();
+    applyAdminMode(state.mode);
   }
 
   function updateStatusIndicator() {
     const pill = $("#admin-sync-pill");
     const pillText = $("#admin-sync-pill-text");
     const desc = $("#admin-draft-indicator");
-    const goPubBtn = $("#quick-go-publish-btn");
     const unsynced = isContentUnsynced();
 
     if (pill && pillText) {
       pill.classList.toggle("is-unsynced", unsynced);
       pill.classList.toggle("is-synced", !unsynced);
-      pillText.textContent = unsynced
-        ? "Есть неопубликованные правки"
-        : "Синхронизировано с сайтом";
+      pillText.textContent = unsynced ? "Есть неопубликованные правки" : "Синхронизировано с сайтом";
     }
     if (desc) {
       desc.textContent = unsynced
-        ? "Черновик уже применён локально — проверьте главную страницу или опубликуйте для всех в GitHub"
+        ? "Черновик мгновенно применён локально — проверьте главную страницу или опубликуйте для всех"
         : "Все изменения совпадают с опубликованным docs/data/content.json";
-    }
-    if (goPubBtn) {
-      goPubBtn.style.display = unsynced ? "inline-flex" : "none";
     }
   }
 
@@ -297,24 +252,40 @@
     if (hot) hot.textContent = String(tours.filter((t) => t.active && t.isHot).length);
   }
 
-  function switchAdminTab(target) {
-    $$("[data-admin-tab]").forEach((b) => {
-      const active = b.dataset.adminTab === target;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-selected", String(active));
+  /* ------------------------------------------------------------------------
+     Mode Switcher: «Простой» ↔ «Профи»
+     ------------------------------------------------------------------------ */
+
+  function applyAdminMode(mode) {
+    state.mode = mode === "pro" ? "pro" : "simple";
+    window.localStorage.setItem(ADMIN_MODE_KEY, state.mode);
+
+    $$("[data-admin-mode]").forEach((btn) => {
+      const active = btn.dataset.adminMode === state.mode;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-selected", String(active));
     });
-    $$("[data-admin-panel]").forEach((p) => {
-      p.classList.toggle("is-active", p.dataset.adminPanel === target);
+
+    $$("[data-mode-panel]").forEach((panel) => {
+      panel.classList.toggle("is-active", panel.dataset.modePanel === state.mode);
     });
-    if (target === "publish") {
-      readSettingsFromForm();
-      syncDraftAndStatus();
+
+    const hint = $("#admin-mode-hint");
+    if (hint) {
+      hint.textContent =
+        state.mode === "simple"
+          ? "Ежедневный режим: обновляйте горящие туры, цены и даты за 30 секунд."
+          : "Режим «Профи»: полная настройка логотипа, фона, цветовой палитры, секций, услуг и резервных копий.";
     }
-    window.requestAnimationFrame(() => syncSegmentedIndicators($("#admin-tabs-segmented").parentElement));
+
+    window.requestAnimationFrame(() => {
+      syncSegmentedIndicators(document);
+      window.setTimeout(() => syncSegmentedIndicators(document), 60);
+    });
   }
 
   /* ------------------------------------------------------------------------
-     Tab 1: Tours & Promos List
+     Mode A («Простой»): Tours & Promos CRUD + 1-Click Duplicate
      ------------------------------------------------------------------------ */
 
   function renderToursList() {
@@ -373,6 +344,7 @@
 
               <div class="admin-card-actions">
                 <button type="button" class="btn btn-glass tactile admin-card-btn" data-edit-tour="${esc(t.id)}">Редактировать</button>
+                <button type="button" class="btn btn-glass tactile admin-card-btn" data-dup-tour="${esc(t.id)}">Дублировать</button>
                 <button type="button" class="btn btn-danger-soft tactile admin-card-btn" data-delete-tour="${esc(t.id)}">Удалить</button>
               </div>
             </div>
@@ -388,7 +360,7 @@
           tour.active = chk.checked;
           syncDraftAndStatus();
           renderToursList();
-          showToast(tour.active ? "Тур активирован в черновике" : "Тур скрыт в черновике");
+          showToast(tour.active ? "Тур активирован" : "Тур скрыт с витрины");
         }
       });
     });
@@ -411,10 +383,25 @@
       });
     });
 
+    $$("[data-dup-tour]", listEl).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = state.content.tours.findIndex((x) => x.id === btn.dataset.dupTour);
+        if (idx < 0) return;
+        const src = state.content.tours[idx];
+        const copy = Object.assign({}, src, {
+          id: `tour-${Date.now()}`,
+          title: `${src.title || src.country} (копия)`
+        });
+        state.content.tours.splice(idx + 1, 0, copy);
+        syncDraftAndStatus();
+        renderToursList();
+        showToast("Карточка тура продублирована");
+      });
+    });
+
     $$("[data-delete-tour]", listEl).forEach((btn) => {
       btn.addEventListener("click", () => {
-        const id = btn.dataset.deleteTour;
-        state.content.tours = state.content.tours.filter((x) => x.id !== id);
+        state.content.tours = state.content.tours.filter((x) => x.id !== btn.dataset.deleteTour);
         syncDraftAndStatus();
         renderToursList();
         showToast("Тур удалён из черновика");
@@ -423,7 +410,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Custom Apple Calendar inside Tour Editor (Zero Native `<input type="date">`)
+     Tour Editor Modal + Custom Apple Calendar
      ------------------------------------------------------------------------ */
 
   function syncEditorCalendarToDate(ruDateStr) {
@@ -440,21 +427,15 @@
   function renderEditorCalendarHtml(selectedRuDate) {
     const selectedIso = ruDateToIso(selectedRuDate);
     const today = new Date();
-    const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const todayIso = toIso(todayStart);
-
+    const todayIso = toIso(new Date(today.getFullYear(), today.getMonth(), today.getDate()));
     const { year, month, flipDir } = state.edCalView;
     const firstDay = new Date(year, month, 1);
     const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const startOffset = (firstDay.getDay() + 6) % 7; // Monday = 0
+    const startOffset = (firstDay.getDay() + 6) % 7;
 
-    let dayCells = "";
-    for (let i = 0; i < startOffset; i += 1) {
-      dayCells += `<span aria-hidden="true"></span>`;
-    }
+    let dayCells = "<span></span>".repeat(startOffset);
     for (let d = 1; d <= daysInMonth; d += 1) {
-      const dt = new Date(year, month, d);
-      const iso = toIso(dt);
+      const iso = toIso(new Date(year, month, d));
       const cls = ["cal-day"];
       if (iso === todayIso) cls.push("is-today");
       if (iso === selectedIso) cls.push("is-selected");
@@ -462,18 +443,13 @@
     }
 
     const flipClass = flipDir === "next" ? " flip-next" : flipDir === "prev" ? " flip-prev" : "";
-
     return `
       <div class="ed-date-bar">
         <div>
           <div class="ed-date-value">${selectedRuDate ? `Вылет: ${esc(selectedRuDate)}` : "Дата вылета: по запросу"}</div>
-          <div class="ed-date-sub">Выберите день в календаре ниже или оставьте «По запросу»</div>
+          <div class="ed-date-sub">Выберите день в календаре или оставьте «По запросу»</div>
         </div>
-        ${
-          selectedRuDate
-            ? `<button type="button" class="choice-pill" id="ed-clear-date">По запросу</button>`
-            : ""
-        }
+        ${selectedRuDate ? `<button type="button" class="choice-pill" id="ed-clear-date">По запросу</button>` : ""}
       </div>
       <div class="apple-cal">
         <div class="cal-head">
@@ -485,19 +461,11 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
           </button>
         </div>
-        <div class="cal-weekdays">
-          ${WEEKDAYS_RU.map((w) => `<span>${w}</span>`).join("")}
-        </div>
-        <div class="cal-days${flipClass}">
-          ${dayCells}
-        </div>
+        <div class="cal-weekdays">${WEEKDAYS_RU.map((w) => `<span>${w}</span>`).join("")}</div>
+        <div class="cal-days${flipClass}">${dayCells}</div>
       </div>
     `;
   }
-
-  /* ------------------------------------------------------------------------
-     Add / Edit Tour Modal Sheet (Zero Native <select>, Zero Native Date)
-     ------------------------------------------------------------------------ */
 
   function createBlankTour() {
     return {
@@ -562,22 +530,17 @@
     const body = $("#tour-modal-body");
     if (!t || !body) return;
 
-    const catalogCountries = catalog
-      ? catalog.destinations.map((d) => d.country)
-      : ["Турция", "Египет", "ОАЭ", "Таиланд", "Вьетнам", "Другие направления"];
-    const operators = catalog
-      ? catalog.tourOperators
-      : ["Selfie Travel", "Kazunion", "PEGAS Touristik", "ANEX Tour", "KOMPAS", "ABK"];
-    const seasons = catalog
-      ? catalog.seasons.map((s) => s.label)
-      : ["Зимний сезон 2026–2027", "Летний сезон 2027", "Круглогодичные"];
+    const catalogCountries = catalog.destinations.map((d) => d.country);
+    const operators = catalog.tourOperators;
+    const seasons = catalog.seasons.map((s) => s.label);
     const flightTypes = ["Прямой чартер", "Прямой регулярный", "Стыковочный перелёт"];
 
     const isKnownStandardCountry =
       catalogCountries.includes(t.country) && t.country !== "Другие направления";
     const showCustomCountryInput = !isKnownStandardCountry;
-    const selectedDest = catalog ? catalog.destinations.find((d) => d.country === t.country) : null;
+    const selectedDest = catalog.destinations.find((d) => d.country === t.country);
     const suggestedResorts = selectedDest && Array.isArray(selectedDest.resorts) ? selectedDest.resorts : [];
+    const hotLimit = state.content.settings.hotToursLimit || 4;
 
     const prevScroll = body.scrollTop;
 
@@ -588,10 +551,7 @@
           <div class="choice-grid">
             ${catalogCountries
               .map((c) => {
-                const isSel =
-                  c === "Другие направления"
-                    ? showCustomCountryInput
-                    : t.country === c;
+                const isSel = c === "Другие направления" ? showCustomCountryInput : t.country === c;
                 return `<button type="button" class="choice-pill ${isSel ? "is-selected" : ""}" data-ed-country="${esc(c)}">${esc(c)}</button>`;
               })
               .join("")}
@@ -613,10 +573,7 @@
               ? `
                 <div class="choice-grid" style="margin-top: 4px;">
                   ${suggestedResorts
-                    .map(
-                      (r) =>
-                        `<button type="button" class="choice-pill ${t.resort === r ? "is-selected" : ""}" data-ed-resort-pill="${esc(r)}">${esc(r)}</button>`
-                    )
+                    .map((r) => `<button type="button" class="choice-pill ${t.resort === r ? "is-selected" : ""}" data-ed-resort-pill="${esc(r)}">${esc(r)}</button>`)
                     .join("")}
                 </div>
               `
@@ -636,23 +593,17 @@
             <button type="button" class="ios-seg-btn ${t.departureCity === "Алматы (ALA)" ? "is-active" : ""}" data-ed-city="Алматы (ALA)">Алматы (ALA)</button>
           </div>
           <div class="choice-grid">
-            ${flightTypes
-              .map((ft) => `<button type="button" class="choice-pill ${t.flightType === ft ? "is-selected" : ""}" data-ed-flight="${esc(ft)}">${esc(ft)}</button>`)
-              .join("")}
+            ${flightTypes.map((ft) => `<button type="button" class="choice-pill ${t.flightType === ft ? "is-selected" : ""}" data-ed-flight="${esc(ft)}">${esc(ft)}</button>`).join("")}
           </div>
         </div>
 
         <div class="group-block">
           <span class="group-label">Сезон и туроператор РК</span>
           <div class="choice-grid">
-            ${seasons
-              .map((s) => `<button type="button" class="choice-pill ${t.season === s ? "is-selected" : ""}" data-ed-season="${esc(s)}">${esc(s)}</button>`)
-              .join("")}
+            ${seasons.map((s) => `<button type="button" class="choice-pill ${t.season === s ? "is-selected" : ""}" data-ed-season="${esc(s)}">${esc(s)}</button>`).join("")}
           </div>
           <div class="choice-grid">
-            ${operators
-              .map((op) => `<button type="button" class="choice-pill ${t.operator === op ? "is-selected" : ""}" data-ed-op="${esc(op)}">${esc(op)}</button>`)
-              .join("")}
+            ${operators.map((op) => `<button type="button" class="choice-pill ${t.operator === op ? "is-selected" : ""}" data-ed-op="${esc(op)}">${esc(op)}</button>`).join("")}
           </div>
         </div>
 
@@ -705,9 +656,7 @@
         <div class="group-block">
           <span class="group-label">Промо-бейдж и описание</span>
           <div class="choice-grid">
-            ${PROMO_BADGES.map(
-              (b) => `<button type="button" class="choice-pill ${t.promoBadge === b ? "is-selected" : ""}" data-ed-badge="${esc(b)}">${b ? esc(b) : "Без бейджа"}</button>`
-            ).join("")}
+            ${PROMO_BADGES.map((b) => `<button type="button" class="choice-pill ${t.promoBadge === b ? "is-selected" : ""}" data-ed-badge="${esc(b)}">${b ? esc(b) : "Без бейджа"}</button>`).join("")}
           </div>
           <textarea id="ed-desc-input" class="apple-textarea" placeholder="Краткие преимущества отеля и перелёта...">${esc(t.description)}</textarea>
         </div>
@@ -715,17 +664,20 @@
         <div class="group-block">
           <span class="group-label">Фотография карточки</span>
           <div class="asset-gallery">
-            ${BUILTIN_IMAGES.map(
-              (img) => `
-                <button type="button" class="asset-option ${t.image === img.path ? "is-selected" : ""}" data-ed-img="${esc(img.path)}" title="${esc(img.label)}">
-                  <img src="${esc(img.path)}" alt="${esc(img.label)}" />
-                </button>
-              `
-            ).join("")}
+            ${catalog.builtinPhotos
+              .map(
+                (img) => `
+                  <button type="button" class="asset-option ${t.image === img.path ? "is-selected" : ""}" data-ed-img="${esc(img.path)}" title="${esc(img.label)}">
+                    <img src="${esc(img.path)}" alt="${esc(img.label)}" />
+                    <span class="asset-option-caption">${esc(img.label)}</span>
+                  </button>
+                `
+              )
+              .join("")}
           </div>
           <div class="upload-row">
-            <label class="btn btn-glass tactile" style="min-height: 44px; padding: 0 14px; font-size: 13px; cursor: pointer;">
-              Загрузить своё фото (сжатие авто)
+            <label class="btn btn-glass tactile btn-compact" style="cursor: pointer;">
+              Загрузить своё фото (авто-сжатие)
               <input type="file" id="ed-upload-file" accept="image/*" style="display: none;" />
             </label>
             ${t.image ? `<img src="${esc(t.image)}" alt="Превью" class="upload-preview" id="ed-upload-preview" />` : ""}
@@ -742,8 +694,8 @@
           </label>
           <label class="ios-toggle-row">
             <div>
-              <div class="stepper-title">Показывать в «Горящие туры»</div>
-              <div class="stepper-sub">Выводится на главной странице (до 4 карточек)</div>
+              <div class="stepper-title">Показывать в «Горящие подборки»</div>
+              <div class="stepper-sub">Выводится на главной странице (до ${hotLimit} карточек)</div>
             </div>
             <input type="checkbox" id="ed-hot-chk" class="ios-switch" ${t.isHot ? "checked" : ""} />
           </label>
@@ -751,97 +703,36 @@
       </div>
     `;
 
-    // Restore scroll position on internal re-renders
     body.scrollTop = prevScroll;
     state.edCalView.flipDir = "";
 
-    // Bind editor controls
     $$("[data-ed-country]", body).forEach((b) =>
       b.addEventListener("click", () => {
         t.country = b.dataset.edCountry;
-        const found = catalog && catalog.destinations.find((d) => d.country === t.country);
-        if (found && found.resorts && found.resorts.length) {
-          t.resort = found.resorts[0];
-        } else if (t.country === "Другие направления") {
-          t.resort = "";
-        }
+        const found = catalog.destinations.find((d) => d.country === t.country);
+        if (found && found.resorts && found.resorts.length) t.resort = found.resorts[0];
+        else if (t.country === "Другие направления") t.resort = "";
         renderTourModalBody();
       })
     );
+    $$("[data-ed-resort-pill]", body).forEach((b) => b.addEventListener("click", () => { t.resort = b.dataset.edResortPill; renderTourModalBody(); }));
+    $$("[data-ed-city]", body).forEach((b) => b.addEventListener("click", () => { t.departureCity = b.dataset.edCity; renderTourModalBody(); }));
+    $$("[data-ed-flight]", body).forEach((b) => b.addEventListener("click", () => { t.flightType = b.dataset.edFlight; renderTourModalBody(); }));
+    $$("[data-ed-season]", body).forEach((b) => b.addEventListener("click", () => { t.season = b.dataset.edSeason; renderTourModalBody(); }));
+    $$("[data-ed-op]", body).forEach((b) => b.addEventListener("click", () => { t.operator = b.dataset.edOp; renderTourModalBody(); }));
+    $$("[data-ed-stars]", body).forEach((b) => b.addEventListener("click", () => { t.hotelStars = b.dataset.edStars; renderTourModalBody(); }));
+    $$("[data-ed-meal]", body).forEach((b) => b.addEventListener("click", () => { t.meal = b.dataset.edMeal; renderTourModalBody(); }));
+    $$("[data-ed-curr]", body).forEach((b) => b.addEventListener("click", () => { t.currency = b.dataset.edCurr; renderTourModalBody(); }));
+    $$("[data-ed-badge]", body).forEach((b) => b.addEventListener("click", () => { t.promoBadge = b.dataset.edBadge; renderTourModalBody(); }));
+    $$("[data-ed-img]", body).forEach((b) => b.addEventListener("click", () => { t.image = b.dataset.edImg; renderTourModalBody(); }));
 
-    $$("[data-ed-resort-pill]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.resort = b.dataset.edResortPill;
-        renderTourModalBody();
-      })
-    );
-
-    $$("[data-ed-city]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.departureCity = b.dataset.edCity;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-flight]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.flightType = b.dataset.edFlight;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-season]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.season = b.dataset.edSeason;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-op]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.operator = b.dataset.edOp;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-stars]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.hotelStars = b.dataset.edStars;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-meal]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.meal = b.dataset.edMeal;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-curr]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.currency = b.dataset.edCurr;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-badge]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.promoBadge = b.dataset.edBadge;
-        renderTourModalBody();
-      })
-    );
-    $$("[data-ed-img]", body).forEach((b) =>
-      b.addEventListener("click", () => {
-        t.image = b.dataset.edImg;
-        renderTourModalBody();
-      })
-    );
-
-    // Custom Apple Calendar inside Editor
     $$("[data-ed-cal-nav]", body).forEach((btn) => {
       btn.addEventListener("click", () => {
         const delta = Number(btn.dataset.edCalNav);
         state.edCalView.flipDir = delta > 0 ? "next" : "prev";
-        let m = state.edCalView.month + delta;
-        let y = state.edCalView.year;
-        if (m < 0) { m = 11; y -= 1; }
-        if (m > 11) { m = 0; y += 1; }
-        state.edCalView.month = m;
-        state.edCalView.year = y;
+        const next = new Date(state.edCalView.year, state.edCalView.month + delta, 1);
+        state.edCalView.year = next.getFullYear();
+        state.edCalView.month = next.getMonth();
         renderTourModalBody();
       });
     });
@@ -854,22 +745,15 @@
     });
 
     const clearDateBtn = $("#ed-clear-date", body);
-    if (clearDateBtn) {
-      clearDateBtn.addEventListener("click", () => {
-        t.dateFrom = "";
-        renderTourModalBody();
-      });
-    }
+    if (clearDateBtn) clearDateBtn.addEventListener("click", () => { t.dateFrom = ""; renderTourModalBody(); });
 
-    // Text inputs sync
-    const syncMap = [
+    [
       ["#ed-country-input", "country"],
       ["#ed-resort-input", "resort"],
       ["#ed-hotel-input", "hotelName"],
       ["#ed-title-input", "title"],
       ["#ed-desc-input", "description"]
-    ];
-    syncMap.forEach(([id, key]) => {
+    ].forEach(([id, key]) => {
       const el = $(id, body);
       if (el) el.addEventListener("input", () => (t[key] = el.value));
     });
@@ -884,36 +768,18 @@
     const hotChk = $("#ed-hot-chk", body);
     if (hotChk) hotChk.addEventListener("change", () => (t.isHot = hotChk.checked));
 
-    // Client-side Canvas compression for uploaded photos
     const fileInput = $("#ed-upload-file", body);
     if (fileInput) {
-      fileInput.addEventListener("change", () => {
+      fileInput.addEventListener("change", async () => {
         const file = fileInput.files && fileInput.files[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 800;
-            let w = img.width;
-            let h = img.height;
-            if (w > maxDim || h > maxDim) {
-              const ratio = Math.min(maxDim / w, maxDim / h);
-              w = Math.round(w * ratio);
-              h = Math.round(h * ratio);
-            }
-            const canvas = document.createElement("canvas");
-            canvas.width = w;
-            canvas.height = h;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, w, h);
-            t.image = canvas.toDataURL("image/jpeg", 0.78);
-            renderTourModalBody();
-            showToast("Фото сжато и добавлено к карточке");
-          };
-          img.src = ev.target.result;
-        };
-        reader.readAsDataURL(file);
+        try {
+          t.image = await compressImageFile(file, { maxWidth: 800, maxHeight: 800, preserveAlpha: false, quality: 0.78 });
+          renderTourModalBody();
+          showToast("Фото сжато и прикреплено к туру");
+        } catch (err) {
+          showToast(err.message || "Ошибка загрузки фото");
+        }
       });
     }
 
@@ -935,9 +801,8 @@
       clean.title = `${clean.country}${clean.resort ? ` • ${clean.resort}` : ""}`;
     }
 
-    if (isNew) {
-      state.content.tours.unshift(clean);
-    } else {
+    if (isNew) state.content.tours.unshift(clean);
+    else {
       const idx = state.content.tours.findIndex((x) => x.id === clean.id);
       if (idx >= 0) state.content.tours[idx] = clean;
       else state.content.tours.unshift(clean);
@@ -946,37 +811,210 @@
     closeTourModal();
     syncDraftAndStatus();
     renderToursList();
-    showToast(
-      isNew
-        ? "Тур добавлен в локальный черновик — можно смотреть на сайте или публиковать"
-        : "Изменения сохранены в локальный черновик"
-    );
+    showToast(isNew ? "Тур добавлен в черновик" : "Изменения тура сохранены");
   }
 
   /* ------------------------------------------------------------------------
-     Tab 2: Site Settings
+     Mode B («Профи»): Full No-Code Site Customizer Population & Sync
      ------------------------------------------------------------------------ */
 
-  function populateSettingsForm() {
-    const s = state.content.settings || {};
-    SETTING_KEYS.forEach((key) => {
+  function renderBackdropGallery() {
+    const wrap = $("#pro-backdrop-gallery");
+    if (!wrap) return;
+    const cur = state.content.settings.heroBackdrop || "";
+    const isCustomData = cur.startsWith("data:image/");
+
+    const itemsHtml = catalog.builtinPhotos
+      .map(
+        (p) => `
+          <button type="button" class="asset-option ${cur === p.path ? "is-selected" : ""}" data-pro-bg="${esc(p.path)}" title="${esc(p.label)}">
+            <img src="${esc(p.path)}" alt="${esc(p.label)}" />
+            <span class="asset-option-caption">${esc(p.label)}</span>
+          </button>
+        `
+      )
+      .join("");
+
+    const customHtml = isCustomData
+      ? `
+        <button type="button" class="asset-option is-selected" data-pro-bg="${esc(cur)}">
+          <img src="${esc(cur)}" alt="Свой загруженный фон" />
+          <span class="asset-option-caption">Свой фон</span>
+        </button>
+      `
+      : "";
+
+    wrap.innerHTML = itemsHtml + customHtml;
+    $$("[data-pro-bg]", wrap).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.content.settings.heroBackdrop = btn.dataset.proBg;
+        syncDraftAndStatus();
+        renderBackdropGallery();
+        showToast("Фон главного экрана обновлён");
+      });
+    });
+  }
+
+  function renderAccentPresets() {
+    const grid = $("#pro-accent-grid");
+    if (!grid) return;
+    const cur = state.content.settings.accentPreset || "lara";
+    grid.innerHTML = Object.values(catalog.accentPresets)
+      .map(
+        (p) => `
+          <button type="button" class="accent-preset-btn tactile ${cur === p.id ? "is-selected" : ""}" data-accent-id="${esc(p.id)}">
+            <span class="accent-swatch" style="background: ${p.swatch};"></span>
+            <span>${esc(p.label)}</span>
+          </button>
+        `
+      )
+      .join("");
+
+    $$("[data-accent-id]", grid).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.content.settings.accentPreset = btn.dataset.accentId;
+        syncDraftAndStatus();
+        renderAccentPresets();
+      });
+    });
+  }
+
+  function renderAdvantagesEditor() {
+    const box = $("#pro-advantages-list");
+    if (!box) return;
+    const list = Array.isArray(state.content.settings.advantages)
+      ? state.content.settings.advantages
+      : [];
+
+    box.innerHTML = list
+      .map(
+        (val, idx) => `
+          <div class="adv-item-row">
+            <input type="text" class="apple-input" data-adv-idx="${idx}" value="${esc(val)}" placeholder="Короткое преимущество агентства" />
+            <button type="button" class="adv-remove-btn tactile" data-adv-remove="${idx}" aria-label="Удалить пункт" ${list.length <= 1 ? "disabled" : ""}>
+              <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        `
+      )
+      .join("");
+
+    $$("[data-adv-idx]", box).forEach((inp) => {
+      inp.addEventListener("input", () => {
+        const idx = Number(inp.dataset.advIdx);
+        state.content.settings.advantages[idx] = inp.value;
+        syncDraftAndStatus();
+      });
+    });
+
+    $$("[data-adv-remove]", box).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (state.content.settings.advantages.length <= 1) return;
+        state.content.settings.advantages.splice(Number(btn.dataset.advRemove), 1);
+        syncDraftAndStatus();
+        renderAdvantagesEditor();
+      });
+    });
+  }
+
+  function renderFeaturedCountriesPicker() {
+    const box = $("#pro-featured-countries");
+    const countEl = $("#featured-countries-count");
+    if (!box) return;
+
+    const selected = new Set(state.content.settings.featuredCountries || []);
+    if (countEl) countEl.textContent = `${selected.size} из ${catalog.destinations.length}`;
+
+    box.innerHTML = catalog.destinations
+      .map((d) => {
+        const isSel = selected.has(d.country);
+        return `<button type="button" class="choice-pill ${isSel ? "is-selected" : ""}" data-feat-country="${esc(d.country)}">${esc(d.country)}</button>`;
+      })
+      .join("");
+
+    $$("[data-feat-country]", box).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const country = btn.dataset.featCountry;
+        const set = new Set(state.content.settings.featuredCountries || []);
+        if (set.has(country)) {
+          if (set.size <= 2) {
+            showToast("Оставьте минимум 2 страны на первом экране");
+            return;
+          }
+          set.delete(country);
+        } else {
+          set.add(country);
+        }
+        state.content.settings.featuredCountries = catalog.destinations
+          .map((d) => d.country)
+          .filter((c) => set.has(c));
+        syncDraftAndStatus();
+        renderFeaturedCountriesPicker();
+      });
+    });
+  }
+
+  function populateProForm() {
+    const s = state.content.settings;
+
+    TEXT_SETTING_KEYS.forEach((key) => {
       const el = $(`#set-${key}`);
       if (el && s[key] !== undefined) el.value = s[key];
     });
+
+    // Hero dimming slider
+    const dimSlider = $("#set-heroDimming");
+    const dimVal = $("#hero-dimming-val");
+    if (dimSlider) dimSlider.value = String(s.heroDimming ?? 30);
+    if (dimVal) dimVal.textContent = `${s.heroDimming ?? 30}%`;
+
+    // Ambient orbs
+    const orbsChk = $("#set-ambientOrbs");
+    if (orbsChk) orbsChk.checked = s.ambientOrbs !== false;
+
+    // Default theme segmented
+    $$("[data-def-theme]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.defTheme === (s.defaultTheme || "system"));
+    });
+
+    // Hot tours limit segmented
+    $$("[data-hot-limit]").forEach((btn) => {
+      btn.classList.toggle("is-active", Number(btn.dataset.hotLimit) === Number(s.hotToursLimit || 4));
+    });
+
+    // Section toggles
+    $$("[data-sec-toggle]").forEach((chk) => {
+      const key = chk.dataset.secToggle;
+      chk.checked = !(s.sections && s.sections[key] === false);
+    });
+
+    // Service toggles
+    $$("[data-svc-toggle]").forEach((chk) => {
+      const key = chk.dataset.svcToggle;
+      chk.checked = !(s.services && s.services[key] === false);
+    });
+
+    renderBackdropGallery();
+    renderAccentPresets();
+    renderAdvantagesEditor();
+    renderFeaturedCountriesPicker();
+    window.requestAnimationFrame(() => {
+      syncSegmentedIndicators(document);
+      window.setTimeout(() => syncSegmentedIndicators(document), 60);
+    });
   }
 
-  function readSettingsFromForm() {
-    SETTING_KEYS.forEach((key) => {
+  function readTextSettingsIntoState() {
+    const s = state.content.settings;
+    TEXT_SETTING_KEYS.forEach((key) => {
       const el = $(`#set-${key}`);
       if (!el) return;
-      state.content.settings[key] = NUMERIC_SETTINGS.has(key)
-        ? Number(el.value) || 0
-        : el.value.trim();
+      s[key] = NUMERIC_SETTINGS.has(key) ? Number(el.value) || 0 : el.value.trim();
     });
   }
 
   /* ------------------------------------------------------------------------
-     Tab 3: Publishing (Draft Preview, GitHub Contents API, JSON Backup)
+     GitHub Publishing, JSON Backup Export / Import & Safe Resets
      ------------------------------------------------------------------------ */
 
   function utf8ToBase64(str) {
@@ -995,17 +1033,26 @@
 
   async function publishToGitHub() {
     const tokenInput = $("#gh-token-input");
-    const token = tokenInput ? tokenInput.value.trim() : "";
+    const savedToken = window.localStorage.getItem(GITHUB_PAT_KEY) || "";
+    const token = (tokenInput && tokenInput.value.trim()) || savedToken.trim();
+
     if (!token) {
-      setPublishStatus("error", "Вставьте GitHub Fine-Grained Token перед публикацией.");
+      applyAdminMode("pro");
+      const pubCard = $("#pro-publish-card");
+      if (pubCard) pubCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (tokenInput) tokenInput.focus();
+      setPublishStatus("info", "Вставьте GitHub Fine-Grained Token один раз — далее публикация будет работать в 1 клик.");
+      showToast("Вставьте GitHub Token в карточке «Публикация»");
       return;
     }
 
     window.localStorage.setItem(GITHUB_PAT_KEY, token);
-    readSettingsFromForm();
+    if (tokenInput) tokenInput.value = token;
+    readTextSettingsIntoState();
     const jsonString = JSON.stringify(state.content, null, 2) + "\n";
 
     setPublishStatus("info", "Публикуем обновлённый content.json в GitHub...");
+    showToast("Публикуем изменения на сайт...");
 
     try {
       const apiUrl = `https://api.github.com/repos/${GH_REPO}/contents/${GH_FILE_PATH}`;
@@ -1015,7 +1062,6 @@
         "X-GitHub-Api-Version": "2022-11-28"
       };
 
-      // Fetch current file SHA
       const getRes = await fetch(`${apiUrl}?ref=${GH_BRANCH}`, { headers });
       let sha = undefined;
       if (getRes.ok) {
@@ -1026,7 +1072,6 @@
         throw new Error(errBody.message || `Ошибка чтения файла (${getRes.status})`);
       }
 
-      // PUT updated content.json
       const putRes = await fetch(apiUrl, {
         method: "PUT",
         headers: Object.assign({ "Content-Type": "application/json" }, headers),
@@ -1046,15 +1091,17 @@
       state.liveSnapshotJson = JSON.stringify(state.content);
       window.localStorage.removeItem(DRAFT_STORAGE_KEY);
       updateStatusIndicator();
-      setPublishStatus("success", "Опубликовано! Сайт обновится для всех через ~1 минуту.");
-      showToast("Изменения опубликованы в GitHub");
+      setPublishStatus("success", "Опубликовано! Сайт обновится для всех посетителей через ~1 минуту.");
+      showToast("Опубликовано в GitHub Pages");
     } catch (err) {
+      applyAdminMode("pro");
       setPublishStatus("error", `Не удалось опубликовать: ${err.message}`);
+      showToast("Ошибка публикации — проверьте токен в карточке «Публикация»");
     }
   }
 
   function downloadContentJson() {
-    readSettingsFromForm();
+    readTextSettingsIntoState();
     const blob = new Blob([JSON.stringify(state.content, null, 2) + "\n"], {
       type: "application/json;charset=utf-8"
     });
@@ -1066,11 +1113,34 @@
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast("Файл content.json скачан");
+    showToast("Резервная копия content.json скачана");
+  }
+
+  function handleImportJsonFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(String(ev.target.result || ""));
+        if (!parsed || typeof parsed !== "object" || (!parsed.settings && !Array.isArray(parsed.tours))) {
+          throw new Error("Некорректная структура JSON (ожидаются поля settings и tours)");
+        }
+        state.content = normalizeContent(parsed);
+        syncDraftAndStatus();
+        renderToursList();
+        populateProForm();
+        setPublishStatus("success", `Импортировано туров: ${state.content.tours.length}. Проверьте предпросмотр или опубликуйте.`);
+        showToast("Резервная копия успешно загружена");
+      } catch (err) {
+        setPublishStatus("error", `Ошибка импорта JSON: ${err.message}`);
+        showToast("Не удалось импортировать файл JSON");
+      }
+    };
+    reader.readAsText(file, "utf-8");
   }
 
   /* ------------------------------------------------------------------------
-     Mobile Swipe-Down to Dismiss Tour Editor Sheet
+     Mobile Swipe-Down Sheet Dismiss
      ------------------------------------------------------------------------ */
 
   function initSheetSwipeDismiss() {
@@ -1082,40 +1152,26 @@
     let deltaY = 0;
     let dragging = false;
 
-    topHandle.addEventListener(
-      "touchstart",
-      (e) => {
-        if (window.innerWidth > 767 || !e.touches.length) return;
-        if (e.target.closest("button")) return;
-        startY = e.touches[0].clientY;
-        deltaY = 0;
-        dragging = true;
-        sheet.classList.add("is-dragging");
-      },
-      { passive: true }
-    );
+    topHandle.addEventListener("touchstart", (e) => {
+      if (window.innerWidth > 767 || !e.touches.length || e.target.closest("button")) return;
+      startY = e.touches[0].clientY;
+      deltaY = 0;
+      dragging = true;
+      sheet.classList.add("is-dragging");
+    }, { passive: true });
 
-    topHandle.addEventListener(
-      "touchmove",
-      (e) => {
-        if (!dragging || !e.touches.length) return;
-        deltaY = Math.max(0, e.touches[0].clientY - startY);
-        if (deltaY > 4) {
-          sheet.style.transform = `translateY(${deltaY}px)`;
-        }
-      },
-      { passive: true }
-    );
+    topHandle.addEventListener("touchmove", (e) => {
+      if (!dragging || !e.touches.length) return;
+      deltaY = Math.max(0, e.touches[0].clientY - startY);
+      if (deltaY > 4) sheet.style.transform = `translateY(${deltaY}px)`;
+    }, { passive: true });
 
     const endDrag = () => {
       if (!dragging) return;
       dragging = false;
       sheet.classList.remove("is-dragging");
-      if (deltaY > 110) {
-        closeTourModal();
-      } else {
-        sheet.style.transform = "";
-      }
+      if (deltaY > 110) closeTourModal();
+      else sheet.style.transform = "";
     };
 
     topHandle.addEventListener("touchend", endDrag, { passive: true });
@@ -1123,7 +1179,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     Auth Gate & App Bootstrap
+     Auth Gate & Event Wiring
      ------------------------------------------------------------------------ */
 
   function showCabinet() {
@@ -1138,7 +1194,7 @@
   }
 
   function initAdminEvents() {
-    // Login form (temporary draft credentials: admin / admin)
+    // Draft login gate: admin / admin
     const loginForm = $("#admin-login-form");
     if (loginForm) {
       loginForm.addEventListener("submit", (e) => {
@@ -1165,17 +1221,26 @@
       });
     }
 
-    // Tabs
-    $$("[data-admin-tab]").forEach((btn) => {
-      btn.addEventListener("click", () => switchAdminTab(btn.dataset.adminTab));
+    // Simple / Pro Mode Switcher
+    $$("[data-admin-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => applyAdminMode(btn.dataset.adminMode));
     });
 
-    const quickPubBtn = $("#quick-go-publish-btn");
-    if (quickPubBtn) {
-      quickPubBtn.addEventListener("click", () => switchAdminTab("publish"));
-    }
+    // Quick Preview & Publish triggers
+    const openPreview = () => {
+      readTextSettingsIntoState();
+      syncDraftAndStatus();
+      window.location.href = "index.html";
+    };
+    const qPrev = $("#quick-preview-btn");
+    if (qPrev) qPrev.addEventListener("click", openPreview);
+    $$("[data-trigger-preview]").forEach((b) => b.addEventListener("click", openPreview));
 
-    // Search & filter
+    const qPub = $("#quick-publish-btn");
+    if (qPub) qPub.addEventListener("click", publishToGitHub);
+    $$("[data-trigger-publish]").forEach((b) => b.addEventListener("click", publishToGitHub));
+
+    // Mode A: Search, Filter & Modal
     const searchInput = $("#admin-tour-search");
     if (searchInput) {
       searchInput.addEventListener("input", () => {
@@ -1192,7 +1257,6 @@
       });
     });
 
-    // Add / Edit Tour modal
     const addBtn = $("#add-tour-btn");
     if (addBtn) addBtn.addEventListener("click", () => openTourModal(null));
     const closeBtn = $("#tour-modal-close");
@@ -1212,47 +1276,165 @@
     });
     initSheetSwipeDismiss();
 
-    // Instant Settings sync into local draft
-    SETTING_KEYS.forEach((key) => {
+    // Mode B Card 1: Logo upload & reset
+    const logoFile = $("#pro-logo-file");
+    if (logoFile) {
+      logoFile.addEventListener("change", async () => {
+        const file = logoFile.files && logoFile.files[0];
+        if (!file) return;
+        try {
+          state.content.settings.logoDataUrl = await compressImageFile(file, {
+            maxWidth: 256,
+            maxHeight: 256,
+            preserveAlpha: true,
+            quality: 0.9
+          });
+          syncDraftAndStatus();
+          showToast("Новый логотип установлен");
+        } catch (err) {
+          showToast(err.message || "Не удалось обработать логотип");
+        }
+        logoFile.value = "";
+      });
+    }
+
+    const logoReset = $("#pro-logo-reset");
+    if (logoReset) {
+      logoReset.addEventListener("click", () => {
+        state.content.settings.logoDataUrl = "";
+        syncDraftAndStatus();
+        showToast("Восстановлен стандартный логотип Lara Travel");
+      });
+    }
+
+    // Mode B Card 2: Hero backdrop upload, pure gradient, dimming, orbs, default theme, accent reset
+    const bgFile = $("#pro-backdrop-file");
+    if (bgFile) {
+      bgFile.addEventListener("change", async () => {
+        const file = bgFile.files && bgFile.files[0];
+        if (!file) return;
+        try {
+          state.content.settings.heroBackdrop = await compressImageFile(file, {
+            maxWidth: 1600,
+            maxHeight: 1000,
+            preserveAlpha: false,
+            quality: 0.78
+          });
+          syncDraftAndStatus();
+          renderBackdropGallery();
+          showToast("Свой фон сжат и установлен");
+        } catch (err) {
+          showToast(err.message || "Ошибка загрузки фона");
+        }
+        bgFile.value = "";
+      });
+    }
+
+    const bgNone = $("#pro-backdrop-none");
+    if (bgNone) {
+      bgNone.addEventListener("click", () => {
+        state.content.settings.heroBackdrop = "none";
+        syncDraftAndStatus();
+        renderBackdropGallery();
+        showToast("Включён чистый градиент без фото");
+      });
+    }
+
+    const dimSlider = $("#set-heroDimming");
+    const dimVal = $("#hero-dimming-val");
+    if (dimSlider) {
+      dimSlider.addEventListener("input", () => {
+        const val = Number(dimSlider.value) || 0;
+        state.content.settings.heroDimming = val;
+        if (dimVal) dimVal.textContent = `${val}%`;
+        syncDraftAndStatus();
+      });
+    }
+
+    const orbsChk = $("#set-ambientOrbs");
+    if (orbsChk) {
+      orbsChk.addEventListener("change", () => {
+        state.content.settings.ambientOrbs = orbsChk.checked;
+        syncDraftAndStatus();
+      });
+    }
+
+    $$("[data-def-theme]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.content.settings.defaultTheme = btn.dataset.defTheme;
+        $$("[data-def-theme]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        syncSegmentedIndicators($("#pro-default-theme-seg").parentElement);
+        syncDraftAndStatus();
+      });
+    });
+
+    const accentReset = $("#pro-accent-reset");
+    if (accentReset) {
+      accentReset.addEventListener("click", () => {
+        state.content.settings.accentPreset = "lara";
+        syncDraftAndStatus();
+        renderAccentPresets();
+        showToast("Возвращён фирменный акцент Lara Travel");
+      });
+    }
+
+    // Mode B Card 3: Text inputs, advantages add, section toggles
+    TEXT_SETTING_KEYS.forEach((key) => {
       const el = $(`#set-${key}`);
       if (el) {
         el.addEventListener("input", () => {
-          readSettingsFromForm();
+          readTextSettingsIntoState();
           syncDraftAndStatus();
         });
       }
     });
 
-    // Draft preview & open site buttons
-    const handleOpenPreview = () => {
-      readSettingsFromForm();
-      syncDraftAndStatus();
-      window.location.href = "index.html";
-    };
-
-    const quickSaveBtn = $("#quick-save-draft-btn");
-    const pubSaveBtn = $("#pub-save-preview-btn");
-    if (quickSaveBtn) quickSaveBtn.addEventListener("click", handleOpenPreview);
-    if (pubSaveBtn) pubSaveBtn.addEventListener("click", handleOpenPreview);
-
-    // Download & Reset
-    const dlBtn = $("#pub-download-btn");
-    if (dlBtn) dlBtn.addEventListener("click", downloadContentJson);
-
-    const resetBtn = $("#pub-reset-draft-btn");
-    if (resetBtn) {
-      resetBtn.addEventListener("click", async () => {
-        window.localStorage.removeItem(DRAFT_STORAGE_KEY);
-        await loadContent(true);
-        showToast("Локальный черновик сброшен до опубликованной версии");
+    const addAdvBtn = $("#pro-add-advantage");
+    if (addAdvBtn) {
+      addAdvBtn.addEventListener("click", () => {
+        if (!Array.isArray(state.content.settings.advantages)) {
+          state.content.settings.advantages = [];
+        }
+        state.content.settings.advantages.push("Новое преимущество агентства");
+        syncDraftAndStatus();
+        renderAdvantagesEditor();
       });
     }
 
-    // GitHub token restore & publish
+    $$("[data-sec-toggle]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        state.content.settings.sections[chk.dataset.secToggle] = chk.checked;
+        syncDraftAndStatus();
+      });
+    });
+
+    // Mode B Card 4: Services toggles & Hot tours limit
+    $$("[data-svc-toggle]").forEach((chk) => {
+      chk.addEventListener("change", () => {
+        const key = chk.dataset.svcToggle;
+        const nextServices = Object.assign({}, state.content.settings.services, { [key]: chk.checked });
+        if (!Object.values(nextServices).some(Boolean)) {
+          chk.checked = true;
+          showToast("Хотя бы одна услуга должна оставаться активной");
+          return;
+        }
+        state.content.settings.services = nextServices;
+        syncDraftAndStatus();
+      });
+    });
+
+    $$("[data-hot-limit]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.content.settings.hotToursLimit = Number(btn.dataset.hotLimit);
+        $$("[data-hot-limit]").forEach((b) => b.classList.toggle("is-active", b === btn));
+        syncSegmentedIndicators($("#pro-hot-limit-seg").parentElement);
+        syncDraftAndStatus();
+      });
+    });
+
+    // Mode B Card 6: GitHub Publish, Backup Export/Import & Safe Resets
     const tokenInput = $("#gh-token-input");
-    if (tokenInput) {
-      tokenInput.value = window.localStorage.getItem(GITHUB_PAT_KEY) || "";
-    }
+    if (tokenInput) tokenInput.value = window.localStorage.getItem(GITHUB_PAT_KEY) || "";
 
     const pubGhBtn = $("#pub-github-btn");
     if (pubGhBtn) pubGhBtn.addEventListener("click", publishToGitHub);
@@ -1262,7 +1444,51 @@
       clearTokenBtn.addEventListener("click", () => {
         window.localStorage.removeItem(GITHUB_PAT_KEY);
         if (tokenInput) tokenInput.value = "";
-        showToast("Токен удалён из браузера");
+        showToast("GitHub-токен удалён из браузера");
+      });
+    }
+
+    const dlBtn = $("#pub-download-btn");
+    if (dlBtn) dlBtn.addEventListener("click", downloadContentJson);
+
+    const importInput = $("#pub-import-file");
+    if (importInput) {
+      importInput.addEventListener("change", () => {
+        const file = importInput.files && importInput.files[0];
+        if (file) handleImportJsonFile(file);
+        importInput.value = "";
+      });
+    }
+
+    const resetDraftBtn = $("#pub-reset-draft-btn");
+    if (resetDraftBtn) {
+      resetDraftBtn.addEventListener("click", async () => {
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+        await loadContent(true);
+        showToast("Локальный черновик сброшен к опубликованной версии");
+      });
+    }
+
+    // Two-tap non-blocking reset to factory defaults
+    const resetDefBtn = $("#pub-reset-defaults-btn");
+    if (resetDefBtn) {
+      resetDefBtn.addEventListener("click", () => {
+        if (!state.confirmResetDefaults) {
+          state.confirmResetDefaults = true;
+          resetDefBtn.textContent = "Нажмите ещё раз для подтверждения сброса";
+          window.clearTimeout(resetDefBtn._t);
+          resetDefBtn._t = window.setTimeout(() => {
+            state.confirmResetDefaults = false;
+            resetDefBtn.textContent = "Сбросить настройки к стандартным";
+          }, 4000);
+          return;
+        }
+        state.confirmResetDefaults = false;
+        resetDefBtn.textContent = "Сбросить настройки к стандартным";
+        state.content.settings = catalog.cloneDefaults();
+        syncDraftAndStatus();
+        populateProForm();
+        showToast("Настройки сайта возвращены к стандартным");
       });
     }
   }

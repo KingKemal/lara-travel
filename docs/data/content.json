@@ -1,25 +1,67 @@
 {
   "settings": {
+    "logoDataUrl": "",
     "agencyName": "Lara Travel",
+    "agencySub": "Шымкент • Менеджер Лаура",
     "manager": "Лаура",
+    "heroBackdrop": "assets/hero-backdrop.jpg",
+    "heroDimming": 30,
+    "ambientOrbs": true,
+    "defaultTheme": "system",
+    "accentPreset": "lara",
     "promoBanner": "Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК",
     "tagline": "Отдых, который собирается за минуту",
     "subtitle": "Выберите услугу или страну — пошаговый мастер соберёт заявку для Лауры с точными параметрами и рассрочкой.",
+    "hotSectionTitle": "Горящие подборки",
+    "hotSectionSub": "Актуальные направления из Шымкента и Алматы — нажмите, чтобы уточнить даты и цену",
+    "installmentsTitle": "Kaspi Bank (12 / 24 мес.) и Halyk Bank",
+    "installmentsText": "Оформляем пакетные туры в рассрочку онлайн или в офисе за несколько минут — удобно для раннего бронирования и горящих вылетов.",
+    "footerDisclaimer": "Цены на сайте носят ознакомительный характер — точный расчёт на ваши даты уточняйте у менеджера.",
+    "advantages": [
+      "Сравниваем прямые чартеры и регулярные рейсы из CIT и ALA",
+      "Туры, авиабилеты, визы и страховки без лишней беготни",
+      "Личное сопровождение Лауры до возвращения домой"
+    ],
+    "sections": {
+      "promoBanner": true,
+      "hotTours": true,
+      "bentoInstallments": true,
+      "twoGisCard": true,
+      "floatingLauncher": true
+    },
+    "services": {
+      "tours": true,
+      "flights": true,
+      "visas": true,
+      "insurance": true
+    },
+    "hotToursLimit": 4,
+    "featuredCountries": [
+      "Турция",
+      "Египет",
+      "ОАЭ",
+      "Таиланд",
+      "Вьетнам",
+      "Китай",
+      "Мальдивы",
+      "Грузия"
+    ],
     "phoneDisplay": "+7 775 541 44 48",
     "whatsappNumber": "77755414448",
+    "whatsappGreeting": "Здравствуйте, Лаура! Заявка с сайта Lara Travel:",
     "email": "Laratravel@mail.ru",
     "address": "г. Шымкент, пр. Тауке хана 92, БЦ Altura, 1 этаж, офис 105",
     "district": "Аль-Фарабийский район",
     "hours": "Пн–Сб 10:00–19:00, перерыв 13:00–14:00",
     "hoursNote": "Воскресенье — выходной • Онлайн ежедневно",
-    "installmentsTitle": "Kaspi Bank (12 / 24 мес.) и Halyk Bank",
-    "installmentsText": "Оформляем пакетные туры в рассрочку онлайн или в офисе за несколько минут — удобно для раннего бронирования и горящих вылетов.",
     "twoGisRating": "5.0",
     "twoGisRatingsCount": 94,
     "twoGisReviewsCount": 90,
     "twoGisUrl": "https://2gis.kz/shymkent/firm/70000001079852648?m=69.610802%2C42.315005%2F16",
     "twoGisQuote": "Лаура отзывчивый доброжелательный менеджер, всегда находится на связи, неоднократно ездили отдыхать с ней. Благодарю!",
-    "twoGisQuoteAuthor": "Aygul Esengeldieva, отзыв в 2GIS (28 января 2026)"
+    "twoGisQuoteAuthor": "Aygul Esengeldieva, отзыв в 2GIS (28 января 2026)",
+    "instagramUrl": "",
+    "telegramUrl": ""
   },
   "tours": [
     {

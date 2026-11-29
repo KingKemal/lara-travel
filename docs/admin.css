@@ -1,16 +1,17 @@
 /* ==========================================================================
-   Lara Travel — Apple macOS / iOS Liquid Glass Admin Cabinet Stylesheet
-   Reuses base design tokens & glass primitives from styles.css
+   Lara Travel — Two-Mode Apple Admin Cabinet Stylesheet («Простой» & «Профи»)
+   Reuses base design tokens & glass primitives from styles.css. Zero duplication.
    ========================================================================== */
 
 .admin-login-screen {
   position: relative;
   z-index: 2;
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
+  padding: 20px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left));
 }
 
 .login-card {
@@ -22,30 +23,10 @@
   gap: 18px;
 }
 
-.login-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.login-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
-
-.login-sub {
-  margin: 2px 0 0;
-  font-size: 13.5px;
-  color: var(--text-secondary);
-}
-
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
+.login-brand { display: flex; align-items: center; gap: 12px; }
+.login-title { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -0.025em; }
+.login-sub { margin: 2px 0 0; font-size: 13.5px; color: var(--text-secondary); }
+.login-form { display: flex; flex-direction: column; gap: 12px; }
 
 .login-note {
   padding: 11px 13px;
@@ -56,15 +37,18 @@
   line-height: 1.48;
 }
 
-/* Main Admin App Layout */
+/* Main Admin App Shell */
 #admin-app {
   position: relative;
   z-index: 2;
 }
 
 .admin-shell {
-  padding-top: 24px;
+  padding-top: clamp(14px, 2.4vw, 26px);
   padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .admin-header-actions {
@@ -78,16 +62,23 @@
   min-height: 36px;
   padding: 0 13px;
   font-size: 13px;
+  white-space: nowrap;
 }
 
-/* Status Bar & Sync Pill */
-.admin-status-bar {
+/* Top Hero Bar with Simple / Pro Mode Switcher */
+.admin-hero-bar {
+  padding: var(--card-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.admin-hero-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 14px;
-  margin-bottom: 18px;
 }
 
 .admin-title-group {
@@ -95,6 +86,7 @@
   flex-direction: column;
   gap: 5px;
   min-width: 0;
+  flex: 1 1 280px;
 }
 
 .admin-title-row {
@@ -106,29 +98,51 @@
 
 .admin-title-group h1 {
   margin: 0;
-  font-size: clamp(24px, 3vw, 32px);
+  font-size: clamp(22px, 2.6vw, 30px);
   font-weight: 700;
   letter-spacing: -0.03em;
-  line-height: 1.12;
+  line-height: 1.14;
 }
 
 .admin-title-group p {
   margin: 0;
-  font-size: 14px;
+  font-size: 13.5px;
   color: var(--text-secondary);
+}
+
+.admin-mode-switch-wrap {
+  flex: 0 0 auto;
+  min-width: 240px;
+}
+
+.mode-segmented .ios-seg-btn {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  font-weight: 700;
+  gap: 6px;
+}
+
+.mode-segmented svg {
+  width: 15px;
+  height: 15px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 .sync-status-pill {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
+  padding: 5px 12px;
   border-radius: var(--radius-pill);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: -0.01em;
   border: 1px solid transparent;
-  transition: background-color 240ms var(--ease-apple), color 240ms var(--ease-apple), border-color 240ms var(--ease-apple);
 }
 
 .sync-status-pill.is-synced {
@@ -148,56 +162,49 @@
   background: rgba(247, 148, 29, 0.2);
 }
 
-.sync-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  flex-shrink: 0;
+.sync-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.sync-status-pill.is-synced .sync-dot { background: var(--success); }
+.sync-status-pill.is-unsynced .sync-dot { background: var(--brand-orange); box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.24); }
+
+.admin-quick-bar {
+  padding-top: 12px;
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.sync-status-pill.is-synced .sync-dot {
-  background: var(--success);
+.admin-quick-hint {
+  font-size: 13px;
+  color: var(--text-secondary);
+  min-width: 0;
 }
 
-.sync-status-pill.is-unsynced .sync-dot {
-  background: var(--brand-orange);
-  box-shadow: 0 0 0 3px rgba(247, 148, 29, 0.26);
-}
-
-.admin-status-actions {
+.admin-quick-actions {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.admin-tabs-wrap {
-  margin-bottom: 20px;
-}
-
-.admin-tab-panel {
-  display: none;
-}
-
-.admin-tab-panel.is-active {
+/* Mode Panels */
+.admin-mode-panel { display: none; }
+.admin-mode-panel.is-active {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  animation: adminPanelIn 280ms var(--ease-apple) both;
+  gap: 16px;
+  animation: adminFadeIn 240ms var(--ease-apple) both;
 }
 
-@keyframes adminPanelIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+@keyframes adminFadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Tours Toolbar */
+/* ==================== MODE A: SIMPLE (TOURS & PROMOS) ==================== */
+
 .tours-toolbar {
   padding: 16px;
   display: flex;
@@ -207,21 +214,10 @@
   gap: 12px;
 }
 
-.tours-search-wrap {
-  flex: 1 1 240px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
+.tours-toolbar > * { min-width: 0; }
+.tours-search-wrap { flex: 1 1 240px; display: flex; align-items: center; }
+.tours-filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
-.tours-filter-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-/* Admin Tour Cards Grid */
 .admin-tours-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -233,11 +229,12 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
+  container-type: inline-size;
+  container-name: tourcard;
 }
 
-.admin-tour-card.is-inactive {
-  opacity: 0.62;
-}
+.admin-tour-card.is-inactive { opacity: 0.62; }
 
 .admin-tour-top {
   display: grid;
@@ -254,34 +251,13 @@
   background: var(--brand-gradient);
 }
 
-.admin-tour-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.admin-tour-title {
-  margin: 0;
-  font-size: 15.5px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-
-.admin-tour-sub {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.38;
-}
-
-.admin-tour-price {
-  font-size: 15.5px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.015em;
-}
+.admin-tour-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.admin-tour-title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.admin-tour-sub { font-size: 13px; color: var(--text-secondary); line-height: 1.38; overflow-wrap: anywhere; }
+.admin-tour-price { font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; }
 
 .admin-tour-controls {
+  margin-top: auto;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -291,11 +267,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-.admin-toggle-group {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
+.admin-toggle-group { display: flex; flex-wrap: wrap; gap: 14px; }
 
 .mini-toggle-label {
   display: inline-flex;
@@ -305,33 +277,25 @@
   font-weight: 600;
   color: var(--text-secondary);
   cursor: pointer;
-  min-height: 36px;
+  min-height: 38px;
 }
 
-.mini-toggle-label .ios-switch {
-  width: 44px;
-  height: 26px;
-}
-
-.mini-toggle-label .ios-switch::after {
-  width: 20px;
-  height: 20px;
-}
-
-.mini-toggle-label .ios-switch:checked::after {
-  transform: translateX(18px);
-}
+.mini-toggle-label .ios-switch { width: 44px; height: 26px; }
+.mini-toggle-label .ios-switch::after { width: 20px; height: 20px; }
+.mini-toggle-label .ios-switch:checked::after { transform: translateX(18px); }
 
 .admin-card-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
 .admin-card-btn {
   min-height: 38px;
-  padding: 0 14px;
-  font-size: 13px;
+  padding: 0 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
 }
 
 .btn-danger-soft {
@@ -339,143 +303,149 @@
   color: var(--danger);
 }
 
-/* Settings Cards */
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+@container tourcard (max-width: 460px) {
+  .admin-tour-top { grid-template-columns: 70px minmax(0, 1fr); }
+  .admin-tour-thumb { width: 70px; height: 70px; }
+  .admin-tour-controls { flex-direction: column; align-items: stretch; }
+  .admin-toggle-group { justify-content: space-between; }
+  .admin-card-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .admin-card-btn { width: 100%; min-height: 44px; padding: 0 8px; }
 }
 
-.settings-card {
-  padding: 20px;
+@container tourcard (max-width: 330px) {
+  .admin-card-actions { grid-template-columns: 1fr; }
+}
+
+.simple-bottom-card {
+  padding: 18px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 14px;
-}
-
-.settings-card h2 {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.015em;
-}
-
-.settings-3col-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.security-callout {
-  padding: 14px 16px;
-  border-radius: 16px;
-  background: rgba(247, 148, 29, 0.12);
-  border: 1px solid rgba(247, 148, 29, 0.3);
-  font-size: 13px;
-  color: var(--text-primary);
-  line-height: 1.48;
-}
-
-/* Publish Tab */
-.publish-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.publish-card {
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.publish-card h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
 }
 
 .publish-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(84px, 1fr));
   gap: 10px;
+  flex: 1 1 260px;
 }
 
 .stat-tile {
-  padding: 12px;
+  padding: 10px 12px;
   border-radius: 14px;
   background: var(--bg-control);
   text-align: center;
 }
 
-.stat-num {
-  font-size: 22px;
-  font-weight: 700;
-}
+.stat-num { font-size: 20px; font-weight: 700; }
+.stat-label { font-size: 11.5px; color: var(--text-tertiary); }
 
-.stat-label {
-  font-size: 11.5px;
-  color: var(--text-tertiary);
-}
-
-.publish-actions-row {
+.simple-bottom-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 8px;
 }
 
-.publish-status {
-  padding: 12px 14px;
-  border-radius: 13px;
-  font-size: 13.5px;
-  font-weight: 600;
-  display: none;
+/* ==================== MODE B: PRO (6 APPLE GLASS CARDS) ==================== */
+
+.pro-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
 }
 
-.publish-status.is-success {
-  display: block;
-  background: rgba(22, 148, 91, 0.15);
-  color: var(--success);
+.pro-card {
+  padding: var(--card-pad);
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  min-width: 0;
+  container-type: inline-size;
 }
 
-.publish-status.is-error {
-  display: block;
-  background: rgba(217, 54, 54, 0.14);
-  color: var(--danger);
+.pro-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.publish-status.is-info {
-  display: block;
-  background: var(--bg-control);
-  color: var(--text-primary);
-}
-
-/* Tour Editor Date Summary Bar */
-.ed-date-bar {
+.pro-card-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--brand-gradient-subtle);
+  color: var(--brand-teal-deep);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 13px;
-  border-radius: 14px;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+[data-theme="dark"] .pro-card-icon { color: #6ce8f2; }
+
+.pro-card-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.pro-card-head h2 { margin: 0; font-size: 17.5px; font-weight: 700; letter-spacing: -0.015em; }
+.pro-card-head p { margin: 2px 0 0; font-size: 12.5px; color: var(--text-secondary); line-height: 1.38; }
+
+/* Card 1: Avatar Logo Picker */
+.avatar-control-box {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 16px;
   background: var(--bg-control);
-  border: 1px solid var(--border-subtle);
+  flex-wrap: wrap;
 }
 
-.ed-date-value {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
+.avatar-preview-lg {
+  width: 64px;
+  height: 64px;
+  box-shadow: 0 6px 18px rgba(11, 59, 82, 0.18);
 }
 
-.ed-date-sub {
-  font-size: 12px;
-  color: var(--text-tertiary);
+.avatar-control-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 200px;
+  min-width: 0;
 }
 
-/* Asset Gallery inside Tour Editor Modal */
+.avatar-status-label { font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+
+.btn-row-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.btn-compact {
+  min-height: 40px;
+  padding: 0 14px;
+  font-size: 13px;
+}
+
+/* Card 2: Backdrop Gallery, Dimming Slider & Accent Swatches */
+.backdrop-gallery,
 .asset-gallery {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -490,23 +460,243 @@
   border: 2px solid transparent;
   padding: 0;
   background: var(--bg-control);
-  transition: transform 200ms var(--ease-spring), border-color 180ms;
+  transition: transform 180ms var(--ease-spring), border-color 180ms;
 }
 
-.asset-option:active {
-  transform: scale(0.96);
-}
-
-.asset-option img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
+.asset-option:active { transform: scale(0.96); }
+.asset-option img { width: 100%; height: 100%; object-fit: cover; }
 .asset-option.is-selected {
   border-color: var(--brand-teal);
-  box-shadow: 0 0 0 2px rgba(0, 168, 181, 0.25);
+  box-shadow: 0 0 0 2px rgba(0, 168, 181, 0.28);
 }
+
+.asset-option-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 4px 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #ffffff;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.72));
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.slider-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.slider-val-pill {
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
+  background: var(--bg-control);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.apple-range {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--border-strong);
+  outline: none;
+  margin-block: 6px;
+}
+
+.apple-range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid var(--brand-teal);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+  cursor: pointer;
+}
+
+.text-action-btn {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--brand-teal-deep);
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+[data-theme="dark"] .text-action-btn { color: #6ce8f2; }
+
+.accent-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.accent-preset-btn {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 13px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--border-subtle);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.accent-preset-btn.is-selected {
+  border-color: var(--brand-teal);
+  box-shadow: 0 0 0 2px rgba(0, 168, 181, 0.2);
+}
+
+.accent-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Card 3: Advantages Editor & Compact Toggles */
+.advantages-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.adv-item-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42px;
+  gap: 8px;
+  align-items: center;
+}
+
+.adv-remove-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: rgba(217, 54, 54, 0.12);
+  color: var(--danger);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.adv-remove-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.compact-toggles-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ios-toggle-row.compact {
+  padding: 10px 13px;
+  border-radius: 13px;
+  background: var(--bg-surface);
+}
+
+/* Card 5 & Card 6 Helpers */
+.settings-3col-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@container (max-width: 430px) {
+  .settings-3col-grid,
+  .apple-input-grid,
+  .accent-presets-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.payload-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: var(--bg-control);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.payload-badge {
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-size: 11.5px;
+  font-weight: 700;
+  background: rgba(22, 148, 91, 0.15);
+  color: var(--success);
+}
+
+.payload-badge.is-warn {
+  background: rgba(247, 148, 29, 0.2);
+  color: var(--amber);
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--text-tertiary);
+  line-height: 1.4;
+}
+
+.divider-line {
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.publish-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.publish-status {
+  padding: 12px 14px;
+  border-radius: 13px;
+  font-size: 13.5px;
+  font-weight: 600;
+  display: none;
+}
+
+.publish-status.is-success { display: block; background: rgba(22, 148, 91, 0.15); color: var(--success); }
+.publish-status.is-error { display: block; background: rgba(217, 54, 54, 0.14); color: var(--danger); }
+.publish-status.is-info { display: block; background: var(--bg-control); color: var(--text-primary); }
+
+/* Tour Editor Date Summary & Upload Preview */
+.ed-date-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 13px;
+  border-radius: 14px;
+  background: var(--bg-control);
+  border: 1px solid var(--border-subtle);
+}
+
+.ed-date-value { font-size: 14px; font-weight: 700; }
+.ed-date-sub { font-size: 12px; color: var(--text-tertiary); }
 
 .upload-row {
   display: flex;
@@ -524,219 +714,58 @@
   border: 1px solid var(--border-subtle);
 }
 
-@media (max-width: 900px) {
+/* Responsive Breakpoints */
+@media (max-width: 980px) {
   .admin-tours-list,
-  .settings-grid,
-  .publish-grid {
-    grid-template-columns: 1fr;
+  .pro-cards-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 767px) {
-  .admin-shell {
-    padding-top: 16px;
-  }
+  .floating-header { padding: 4px 8px 4px 10px; gap: 6px; }
+  .brand-title { font-size: 14.5px; }
+  .admin-header-actions { gap: 6px; }
+  .admin-top-btn { min-height: 40px; padding: 0 11px; font-size: 12.5px; }
 
-  .floating-header {
-    padding: 0 8px 0 10px;
-    gap: 6px;
-  }
+  .admin-mode-switch-wrap { width: 100%; }
+  .mode-segmented .ios-seg-btn { min-height: 44px; }
 
-  .brand-copy {
-    min-width: 0;
-  }
-
-  .brand-title {
-    font-size: 14.5px;
-  }
-
-  .admin-header-actions {
-    gap: 6px;
-  }
-
-  .admin-top-btn {
-    min-height: 40px;
-    padding: 0 11px;
-    font-size: 12.5px;
-    white-space: nowrap;
-  }
-
-  .admin-status-actions {
+  .admin-quick-actions,
+  .simple-bottom-actions,
+  .publish-actions-row {
     width: 100%;
   }
 
-  .admin-status-actions .btn {
+  .admin-quick-actions .btn,
+  .simple-bottom-actions .btn,
+  .publish-actions-row .btn,
+  .btn-row-wrap .btn {
     flex: 1 1 100%;
     min-height: 44px;
   }
 
-  .tours-toolbar {
-    padding: 14px;
-  }
-
+  .tours-toolbar { padding: 14px; }
   .tours-search-wrap,
   .tours-toolbar .btn-primary {
     width: 100%;
     min-height: 44px;
   }
 
-  .admin-tour-top {
-    grid-template-columns: 72px minmax(0, 1fr);
-  }
-
-  .admin-tour-thumb {
-    width: 72px;
-    height: 72px;
-  }
-
-  .admin-tour-controls {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-  }
-
-  .admin-toggle-group {
-    justify-content: space-between;
-  }
-
-  .mini-toggle-label {
-    min-height: 44px;
-  }
-
-  .admin-card-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-
-  .admin-card-btn {
-    min-height: 44px;
-    width: 100%;
-  }
-
-  .settings-3col-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .publish-actions-row .btn {
-    flex: 1 1 100%;
-    min-height: 44px;
-  }
+  .mini-toggle-label { min-height: 44px; }
 }
 
 @media (max-width: 420px) {
-  .floating-header {
-    padding: 0 6px 0 8px;
-    gap: 5px;
-  }
-
-  .brand-avatar {
-    width: 32px;
-    height: 32px;
-  }
-
-  .brand-title {
-    font-size: 13.5px;
-  }
-
-  .admin-header-actions {
-    gap: 4px;
-  }
-
-  .admin-top-btn {
-    padding: 0 9px;
-    font-size: 12px;
-  }
-
-  .theme-segmented .ios-seg-btn {
-    min-width: 34px;
-    min-height: 34px;
-    padding: 0 6px;
-  }
+  .floating-header { padding: 4px 6px 4px 8px; gap: 5px; }
+  .brand-avatar { width: 32px; height: 32px; }
+  .avatar-preview-lg { width: 58px; height: 58px; }
+  .brand-title { font-size: 13.5px; }
+  .admin-header-actions { gap: 4px; }
+  .admin-top-btn { padding: 0 9px; font-size: 12px; }
+  .theme-segmented .ios-seg-btn { min-width: 34px; min-height: 34px; padding: 0 6px; }
+  .publish-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .admin-tab-panel.is-active {
-    animation: none;
-  }
-}
-
-/* ==========================================================================
-   Fluid Cross-Platform Layer for Admin Cabinet
-   ========================================================================== */
-
-.admin-login-screen {
-  min-height: 100vh;
-  min-height: 100svh;
-  padding-left: max(16px, env(safe-area-inset-left));
-  padding-right: max(16px, env(safe-area-inset-right));
-}
-
-.admin-shell {
-  padding-top: clamp(14px, 2.4vw, 28px);
-}
-
-.admin-title-group,
-.admin-tour-meta,
-.settings-card,
-.publish-card,
-.tours-toolbar > * {
-  min-width: 0;
-}
-
-.admin-tour-title,
-.admin-tour-sub {
-  overflow-wrap: anywhere;
-}
-
-.settings-card,
-.publish-card {
-  padding: clamp(16px, 2.4vw, 22px);
-}
-
-/* Each tour card adapts to its own width (2-col desktop grid vs 1-col phone) */
-.admin-tour-card {
-  container-type: inline-size;
-  container-name: tourcard;
-}
-
-@container tourcard (max-width: 400px) {
-  .admin-tour-top {
-    grid-template-columns: 68px minmax(0, 1fr);
-  }
-
-  .admin-tour-thumb {
-    width: 68px;
-    height: 68px;
-  }
-
-  .admin-tour-controls {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .admin-toggle-group {
-    justify-content: space-between;
-  }
-
-  .admin-card-actions {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .admin-card-btn {
-    width: 100%;
-    min-height: 44px;
-  }
-}
-
-/* Settings card adapts 3-col 2GIS row to its own width */
-.settings-card {
-  container-type: inline-size;
-}
-
-@container (max-width: 420px) {
-  .settings-3col-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .admin-mode-panel.is-active { animation: none; }
 }
