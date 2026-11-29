@@ -1,11 +1,5 @@
 /**
- * Lara Travel — Static Reference Catalog, Default Settings & Shared UI Helpers
- *
- * - `docs/data/content.json` is the single source of truth for all editable
- *   agency settings, visual customization, section toggles, and tours.
- * - `catalog.js` holds static reference lists (16 destinations, departure cities,
- *   KZ operators, seasons, flight types, built-in gallery photos, accent presets),
- *   canonical fallback defaults, and shared lightweight UI helpers.
+ * Lara Travel — Static Catalog, Default Settings, RU/KZ/UZ Dictionary & Shared UI Helpers
  */
 
 (function () {
@@ -86,13 +80,14 @@
     ambientOrbs: true,
     defaultTheme: "system",
     accentPreset: "lara",
+    showLanguageSwitcher: true,
 
     promoBanner: "Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК",
     tagline: "Отдых, который собирается за минуту",
     subtitle: "Выберите услугу или страну — пошаговый мастер соберёт заявку для Лауры с точными параметрами и рассрочкой.",
     hotSectionTitle: "Горящие подборки",
     hotSectionSub: "Актуальные направления из Шымкента и Алматы — нажмите, чтобы уточнить даты и цену",
-    installmentsTitle: "Kaspi Bank (12 / 24 мес.) и Halyk Bank",
+    installmentsTitle: "Рассрочка Kaspi (12/24 мес.) и Halyk Bank",
     installmentsText: "Оформляем пакетные туры в рассрочку онлайн или в офисе за несколько минут — удобно для раннего бронирования и горящих вылетов.",
     footerDisclaimer: "Цены на сайте носят ознакомительный характер — точный расчёт на ваши даты уточняйте у менеджера.",
     advantages: [
@@ -135,7 +130,7 @@
     address: "г. Шымкент, пр. Тауке хана 92, БЦ Altura, 1 этаж, офис 105",
     district: "Аль-Фарабийский район",
     hours: "Пн–Сб 10:00–19:00, перерыв 13:00–14:00",
-    hoursNote: "Воскресенье — выходной • Онлайн ежедневно",
+    hoursNote: "Воскресенье — выходной",
     twoGisRating: "5.0",
     twoGisRatingsCount: 94,
     twoGisReviewsCount: 90,
@@ -167,14 +162,551 @@
         base[k] = raw[k];
       }
     });
-    // Guarantee at least one active service
     const svcVals = Object.values(base.services);
     if (!svcVals.some(Boolean)) base.services.tours = true;
     if (![3, 4, 6].includes(Number(base.hotToursLimit))) base.hotToursLimit = 4;
     else base.hotToursLimit = Number(base.hotToursLimit);
     base.heroDimming = Math.min(75, Math.max(0, Number(base.heroDimming ?? 30)));
+    base.showLanguageSwitcher = base.showLanguageSwitcher !== false;
     return base;
   }
+
+  /* ------------------------------------------------------------------------
+     Semantic Multilingual Dictionary (RU / KZ / UZ)
+     ------------------------------------------------------------------------ */
+
+  const LARA_I18N = {
+    ru: {
+      htmlLang: "ru",
+      navDest: "Направления",
+      navHot: "Горящие",
+      navContacts: "Контакты",
+      themeDay: "День",
+      themeNight: "Ночь",
+      agencySub: "Шымкент • Менеджер Лаура",
+      promoBanner: "Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК",
+      tagline: "Отдых, который собирается за минуту",
+      subtitle: "Выберите услугу или страну — пошаговый мастер соберёт заявку для Лауры с точными параметрами и рассрочкой.",
+      svcTours: "Туры",
+      svcToursSub: "Прямые чартеры и регулярные из CIT / ALA",
+      svcFlights: "Авиабилеты",
+      svcFlightsSub: "Перелёты по миру, багаж и удобные стыковки",
+      svcVisas: "Визы",
+      svcVisasSub: "Шенген, США, Великобритания, Азия под ключ",
+      svcInsurance: "Медстраховка",
+      svcInsuranceSub: "Полисы для путешествий, виз и активного отдыха",
+      choose: "Выбрать",
+      destTitle: "Куда хотите полететь?",
+      destHint: "Нажмите на страну — мастер откроется с этим направлением",
+      allDirs: (n) => `Все ${n} направлений`,
+      collapseDirs: "Свернуть список",
+      seasonsSummary: "Зима 2026–2027 • Лето 2027 • Круглый год",
+      hotSectionTitle: "Горящие подборки",
+      hotSectionSub: "Актуальные направления из Шымкента и Алматы — нажмите, чтобы уточнить даты и цену",
+      hotCustomBtn: "Свой подбор тура",
+      hotEmptyTitle: "Горящие предложения обновляются",
+      hotEmptySub: "Оставьте заявку в мастере — Лаура пришлёт актуальные вылеты на сегодня.",
+      priceFrom: (val) => `от ${val}`,
+      nightsShort: (n) => `${n} ноч.`,
+      bentoSectionSuffix: "в Шымкенте",
+      bentoSectionSub: "Рассрочка, проверенные туроператоры РК, офис в БЦ Altura и рейтинг 5.0 в 2GIS",
+      instKicker: "Рассрочка без переплаты",
+      installmentsTitle: "Рассрочка Kaspi (12/24 мес.) и Halyk Bank",
+      installmentsText: "Оформляем пакетные туры в рассрочку онлайн или в офисе за несколько минут — удобно для раннего бронирования и горящих вылетов.",
+      kaspiChip: "Kaspi • 12 и 24 мес.",
+      halykChip: "Halyk Bank • Рассрочка",
+      instCalcBtn: "Рассчитать тур в рассрочку",
+      instToast: "Опция рассрочки Kaspi / Halyk уже включена",
+      whyPrefix: "Почему",
+      whyTitle: "Все туроператоры РК в одном окне",
+      advantages: [
+        "Сравниваем прямые чартеры и регулярные рейсы из CIT и ALA",
+        "Туры, авиабилеты, визы и страховки без лишней беготни",
+        "Личное сопровождение Лауры до возвращения домой"
+      ],
+      contactsKicker: "Контакты и офис",
+      contactsTitle: "Ждём вас в офисе или онлайн",
+      address: "г. Шымкент, пр. Тауке хана 92, БЦ Altura, 1 этаж, офис 105",
+      district: "Аль-Фарабийский район",
+      hours: "Пн–Сб 10:00–19:00, перерыв 13:00–14:00",
+      hoursNote: "Воскресенье — выходной",
+      waCallsLabel: "WhatsApp и звонки",
+      twoGisKicker: "Подтверждено в 2GIS",
+      twoGisTitle: "Высокий рейтинг клиентов",
+      twoGisCounts: (r, rev) => `<strong>${r} оценки</strong> • <strong>${rev} отзывов</strong> в 2GIS`,
+      twoGisBtn: "Отзывы и маршрут в 2GIS",
+      leaveReqBtn: "Оставить заявку",
+      footerCabinet: "Кабинет",
+      footerDisclaimer: "Цены на сайте носят ознакомительный характер — точный расчёт на ваши даты уточняйте у менеджера.",
+      launcherLaura: "Подобрать с Лаурой",
+      launcherMgr: (m) => `Подобрать (${m})`,
+      draftLabel: "Черновик",
+      draftReset: "Сбросить",
+      // Wizard & buttons
+      stepOf: (s, t) => `Шаг ${s} из ${t}`,
+      back: "Назад",
+      next: "Далее",
+      copy: "Скопировать заявку",
+      copied: "Скопировано ✓",
+      sendWaLaura: "Отправить Лауре в WhatsApp",
+      sendWaGeneric: "Отправить в WhatsApp",
+      insuranceRangeHint: "Выберите дату начала и дату окончания поездки",
+      flightRangeHint: "Выберите дату вылета туда и дату возвращения",
+      calPickHint: "Выберите дату на календаре",
+      calPickedPrefix: "Выбрано",
+      calStartPickEnd: (d) => `Начало: ${d} • выберите дату окончания`,
+      calSinglePicked: (d) => `Выбранная дата: ${d}`,
+      quickDates: ["Ближайшая неделя", "В этом месяце", "Гибкие даты"],
+      months: ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"],
+      weekdays: ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"],
+      step1CountryQ: "Куда отправимся отдыхать?",
+      step1CountrySub: "Выберите страну — сразу покажем курорты и готовые предложения.",
+      step1CountryGroup: "Направления из Казахстана",
+      changeBtn: "Сменить",
+      step1ResortQ: "Выберите курорт или готовый тур",
+      resortsLabel: "Курорты",
+      anyResort: "Любой курорт",
+      matchedTitle: "Подходящие предложения агентства",
+      matchedCount: (n) => `${n} ${n === 1 ? "тур" : n < 5 ? "тура" : "туров"}`,
+      matchedWaBtn: "Хочу этот тур → WhatsApp",
+      matchedAltBtn: "Нужен другой вариант — подобрать индивидуально",
+      matchedEmptyTitle: "По этим параметрам подберём актуальные варианты вручную",
+      matchedEmptySub: (m) => `Оставьте заявку в мастере — ${m} проверит базы туроператоров РК и пришлёт подборку в WhatsApp.`,
+      step2ToursQ: "Откуда вылетаем и какой перелёт?",
+      step2ToursSub: "Подберём оптимальные рейсы из Шымкента или Алматы.",
+      depCityLabel: "Город вылета",
+      flightTypeLabel: "Тип перелёта",
+      operatorLabel: "Туроператор РК (необязательно)",
+      step3ToursQ: "Даты вылета и длительность",
+      nightsLabel: "Количество ночей",
+      step4ToursQ: "Кто едет и какой отель ищем?",
+      adultsTitle: "Взрослые",
+      adultsSub18: "От 18 лет",
+      adultsSub12: "От 12 лет",
+      childrenTitle: "Дети",
+      childrenSub17: "От 0 до 17 лет",
+      childrenSub11: "От 0 до 11 лет",
+      childLabel: (i) => `Ребёнок ${i}`,
+      ageUnit: (a) => `${a} ${a === 1 ? "год" : a >= 2 && a <= 4 ? "года" : "лет"}`,
+      starsLabel: "Категория отеля",
+      mealLabel: "Питание",
+      step5ToursQ: "Подходящие туры и ваши контакты",
+      budgetLabel: "Ориентировочный бюджет",
+      customBudgetPh: "Или укажите свою сумму (например: 2 500 $)",
+      instToggleSub: "Менеджер сразу рассчитает ежемесячный платёж",
+      flightsStep1Q: "Маршрут авиаперелёта",
+      flightDirLabel: "Направление",
+      roundTrip: "Туда и обратно",
+      oneWay: "В одну сторону",
+      fromLabel: "Откуда",
+      toLabel: "Куда",
+      toPh: "Город прилёта",
+      popularCitiesLabel: "Популярные города прилёта",
+      flightsStep2RangeQ: "Даты туда и обратно",
+      flightsStep2OneQ: "Дата вылета",
+      flightsStep3Q: "Пассажиры и класс перелёта",
+      cabinLabel: "Класс обслуживания",
+      flightsStep4Q: "Контакты для отправки билетов",
+      visasStep1Q: "В какую страну нужна виза?",
+      popularDirsLabel: "Популярные направления",
+      otherCountryPh: "Или введите другую страну",
+      visaPurposeLabel: "Цель поездки",
+      visasStep2Q: "Сроки и состав заявителей",
+      approxDatesLabel: "Примерные даты поездки",
+      applicantsTitle: "Количество заявителей",
+      applicantsSub: "Взрослые и дети",
+      agesLabel: "Возраст заявителей",
+      visasStep3Q: "Контакты для консультации по визе",
+      insStep1Q: "Страна и даты полиса",
+      insCountryPh: "Укажите страну поездки",
+      insStep2Q: "Застрахованные и опции",
+      insuredCountTitle: "Количество застрахованных",
+      insuredCountSub: "Полис на всю семью или 1 человека",
+      insuredAgesLabel: "Возраст застрахованных",
+      activeRestTitle: "Активный отдых / спорт",
+      activeRestSub: "Горные лыжи, дайвинг, серфинг, экскурсии",
+      insStep3Q: "Контакты для оформления полиса",
+      contactsGroup: "Ваши контакты",
+      firstNameLabel: "Имя *",
+      firstNamePh: "Например: Айдана",
+      lastNameLabel: "Фамилия",
+      optionalPh: "Необязательно",
+      phoneLabel: "Телефон / WhatsApp",
+      notesLabel: "Пожелания",
+      notesPh: "Первая линия, аквапарк, багаж или любые детали...",
+      summaryTitle: (m) => `Резюме заявки (${m})`,
+      errNameRequired: "Пожалуйста, укажите ваше имя перед отправкой",
+      toastWaOpen: "Открываем WhatsApp с готовой заявкой",
+      toastCopied: "Заявка скопирована в буфер обмена",
+      countries: {}
+    },
+
+    kz: {
+      htmlLang: "kk",
+      navDest: "Бағыттар",
+      navHot: "Қызу турлар",
+      navContacts: "Байланыс",
+      themeDay: "Күн",
+      themeNight: "Түн",
+      agencySub: "Шымкент • Менеджер Лаура",
+      promoBanner: "Шымкент (CIT) және Алматы (ALA) • ҚР барлық туроператорлары",
+      tagline: "Бір минутта жиналатын демалыс",
+      subtitle: "Қызметті немесе елді таңдаңыз — шебер нақты параметрлері мен бөліп төлеуі бар өтінімді Лаураға дайындайды.",
+      svcTours: "Турлар",
+      svcToursSub: "CIT / ALA-дан тікелей чартер және тұрақты рейстер",
+      svcFlights: "Әуе билеттері",
+      svcFlightsSub: "Әлем бойынша ұшулар, жолжүк және ыңғайлы түйісулер",
+      svcVisas: "Визалар",
+      svcVisasSub: "Шенген, АҚШ, Ұлыбритания, Азия визалары",
+      svcInsurance: "Медсақтандыру",
+      svcInsuranceSub: "Сапарға, визаға және белсенді демалысқа полис",
+      choose: "Таңдау",
+      destTitle: "Қай елге ұшқыңыз келеді?",
+      destHint: "Елді басыңыз — шебер осы бағытпен ашылады",
+      allDirs: (n) => `Барлық ${n} бағыт`,
+      collapseDirs: "Тізімді жинау",
+      seasonsSummary: "Қыс 2026–2027 • Жаз 2027 • Жыл бойы",
+      hotSectionTitle: "Қызу турлар топтамасы",
+      hotSectionSub: "Шымкент пен Алматыдан өзекті бағыттар — күндері мен бағасын нақтылау үшін басыңыз",
+      hotCustomBtn: "Жеке тур таңдау",
+      hotEmptyTitle: "Қызу ұсыныстар жаңартылуда",
+      hotEmptySub: "Шеберде өтінім қалдырыңыз — Лаура бүгінгі өзекті ұшуларды жібереді.",
+      priceFrom: (val) => `${val} бастап`,
+      nightsShort: (n) => `${n} түн`,
+      bentoSectionSuffix: "Шымкентте",
+      bentoSectionSub: "Бөліп төлеу, ҚР сенімді туроператорлары, Altura БО кеңсесі және 2GIS-те 5.0 рейтингі",
+      instKicker: "Артық төлемсіз бөліп төлеу",
+      installmentsTitle: "Kaspi (12/24 ай) және Halyk Bank бөліп төлеуі",
+      installmentsText: "Пакеттік турларды онлайн немесе кеңседе бірнеше минутта бөліп төлеуге рәсімдейміз.",
+      kaspiChip: "Kaspi • 12 және 24 ай",
+      halykChip: "Halyk Bank • Бөліп төлеу",
+      instCalcBtn: "Бөліп төлеумен есептеу",
+      instToast: "Kaspi / Halyk бөліп төлеу опциясы қосылды",
+      whyPrefix: "Неліктен",
+      whyTitle: "ҚР барлық туроператорлары бір терезеде",
+      advantages: [
+        "CIT және ALA-дан тікелей чартерлер мен тұрақты рейстерді салыстырамыз",
+        "Турлар, әуе билеттері, визалар және сақтандыру бір жерде",
+        "Үйге оралғанша Лаураның жеке сүйемелдеуі"
+      ],
+      contactsKicker: "Байланыс және кеңсе",
+      contactsTitle: "Кеңседе немесе онлайн күтеміз",
+      address: "Шымкент қ., Тәуке хан даңғылы 92, Altura БО, 1-қабат, 105-офис",
+      district: "Әл-Фараби ауданы",
+      hours: "Дс–Сб 10:00–19:00, үзіліс 13:00–14:00",
+      hoursNote: "Жексенбі — демалыс",
+      waCallsLabel: "WhatsApp және қоңыраулар",
+      twoGisKicker: "2GIS-те расталған",
+      twoGisTitle: "Клиенттердің жоғары бағасы",
+      twoGisCounts: (r, rev) => `2GIS-те <strong>${r} баға</strong> • <strong>${rev} пікір</strong>`,
+      twoGisBtn: "2GIS-тегі пікірлер мен бағыт",
+      leaveReqBtn: "Өтінім қалдыру",
+      footerCabinet: "Кабинет",
+      footerDisclaimer: "Сайттағы бағалар таныстыру сипатында — нақты есепті менеджерден сұраңыз.",
+      launcherLaura: "Лаурамен таңдау",
+      launcherMgr: (m) => `Таңдау (${m})`,
+      draftLabel: "Жоба",
+      draftReset: "Қалпына келтіру",
+      // Wizard & buttons
+      stepOf: (s, t) => `${s} / ${t} қадам`,
+      back: "Артқа",
+      next: "Келесі",
+      copy: "Өтінімді көшіру",
+      copied: "Көшірілді ✓",
+      sendWaLaura: "Лаураға WhatsApp-қа жіберу",
+      sendWaGeneric: "WhatsApp-қа жіберу",
+      insuranceRangeHint: "Сапардың басталу және аяқталу күнін таңдаңыз",
+      flightRangeHint: "Ұшу және қайту күнін таңдаңыз",
+      calPickHint: "Күнтізбеден күнді таңдаңыз",
+      calPickedPrefix: "Таңдалды",
+      calStartPickEnd: (d) => `Басталуы: ${d} • аяқталу күнін таңдаңыз`,
+      calSinglePicked: (d) => `Таңдалған күн: ${d}`,
+      quickDates: ["Жақын аптада", "Осы айда", "Икемді күндер"],
+      months: ["Қаңтар", "Ақпан", "Наурыз", "Сәуір", "Мамыр", "Маусым", "Шілде", "Тамыз", "Қыркүйек", "Қазан", "Қараша", "Желтоқсан"],
+      weekdays: ["Дс", "Сс", "Ср", "Бс", "Жм", "Сб", "Жс"],
+      step1CountryQ: "Қай елге демалуға барамыз?",
+      step1CountrySub: "Елді таңдаңыз — курорттар мен дайын ұсыныстарды бірден көрсетеміз.",
+      step1CountryGroup: "Қазақстаннан бағыттар",
+      changeBtn: "Өзгерту",
+      step1ResortQ: "Курортты немесе дайын турды таңдаңыз",
+      resortsLabel: "Курорттар",
+      anyResort: "Кез келген курорт",
+      matchedTitle: "Лайықты тур ұсыныстары",
+      matchedCount: (n) => `${n} тур`,
+      matchedWaBtn: "Осы турды қалаймын → WhatsApp",
+      matchedAltBtn: "Басқа нұсқа керек — жеке таңдау",
+      matchedEmptyTitle: "Осы параметрлер бойынша нұсқаларды қолмен таңдаймыз",
+      matchedEmptySub: (m) => `Өтінім қалдырыңыз — ${m} ҚР туроператорлары базасын тексеріп, WhatsApp-қа жібереді.`,
+      step2ToursQ: "Қай қаладан ұшамыз?",
+      step2ToursSub: "Шымкент немесе Алматыдан қолайлы рейстерді таңдаймыз.",
+      depCityLabel: "Ұшу қаласы",
+      flightTypeLabel: "Ұшу түрі",
+      operatorLabel: "ҚР туроператоры (міндетті емес)",
+      step3ToursQ: "Ұшу күні мен ұзақтығы",
+      nightsLabel: "Түн саны",
+      step4ToursQ: "Кім барады және қандай қонақүй іздейміз?",
+      adultsTitle: "Ересектер",
+      adultsSub18: "18 жастан бастап",
+      adultsSub12: "12 жастан бастап",
+      childrenTitle: "Балалар",
+      childrenSub17: "0–17 жас",
+      childrenSub11: "0–11 жас",
+      childLabel: (i) => `Бала ${i}`,
+      ageUnit: (a) => `${a} жас`,
+      starsLabel: "Қонақүй санаты",
+      mealLabel: "Тамақтану",
+      step5ToursQ: "Лайықты турлар және байланыс деректеріңіз",
+      budgetLabel: "Болжамды бюджет",
+      customBudgetPh: "Немесе өз сомаңызды жазыңыз (мысалы: 2 500 $)",
+      instToggleSub: "Менеджер ай сайынғы төлемді бірден есептейді",
+      flightsStep1Q: "Әуе бағыты",
+      flightDirLabel: "Бағыт",
+      roundTrip: "Бару-қайту",
+      oneWay: "Бір бағытқа",
+      fromLabel: "Қайдан",
+      toLabel: "Қайда",
+      toPh: "Қону қаласы",
+      popularCitiesLabel: "Танымал қалалар",
+      flightsStep2RangeQ: "Бару және қайту күндері",
+      flightsStep2OneQ: "Ұшу күні",
+      flightsStep3Q: "Жолаушылар мен қызмет класы",
+      cabinLabel: "Қызмет класы",
+      flightsStep4Q: "Билеттерді жіберуге арналған байланыс",
+      visasStep1Q: "Қай елге виза қажет?",
+      popularDirsLabel: "Танымал бағыттар",
+      otherCountryPh: "Немесе басқа елді жазыңыз",
+      visaPurposeLabel: "Сапар мақсаты",
+      visasStep2Q: "Мерзімі мен өтініш берушілер",
+      approxDatesLabel: "Болжамды сапар уақыты",
+      applicantsTitle: "Өтініш берушілер саны",
+      applicantsSub: "Ересектер мен балалар",
+      agesLabel: "Жастары",
+      visasStep3Q: "Виза бойынша кеңес алу деректері",
+      insStep1Q: "Сапар елі мен полис күндері",
+      insCountryPh: "Сапар елін көрсетіңіз",
+      insStep2Q: "Сақтандырылушылар мен опциялар",
+      insuredCountTitle: "Сақтандырылушылар саны",
+      insuredCountSub: "Бүкіл отбасыға немесе 1 адамға полис",
+      insuredAgesLabel: "Жастары",
+      activeRestTitle: "Белсенді демалыс / спорт",
+      activeRestSub: "Тау шаңғысы, дайвинг, серфинг, экскурсиялар",
+      insStep3Q: "Полисті рәсімдеу деректері",
+      contactsGroup: "Байланыс деректеріңіз",
+      firstNameLabel: "Атыңыз *",
+      firstNamePh: "Мысалы: Айдана",
+      lastNameLabel: "Тегіңіз",
+      optionalPh: "Міндетті емес",
+      phoneLabel: "Телефон / WhatsApp",
+      notesLabel: "Тілектеріңіз",
+      notesPh: "Бірінші жағалау, аквапарк, жолжүк немесе басқа тілектер...",
+      summaryTitle: (m) => `Өтінім түйіндемесі (${m})`,
+      errNameRequired: "Жібермес бұрын атыңызды жазыңыз",
+      toastWaOpen: "Дайын өтініммен WhatsApp ашылуда",
+      toastCopied: "Өтінім алмасу буферіне көшірілді",
+      countries: {
+        "Турция": "Түркия",
+        "Египет": "Мысыр",
+        "ОАЭ": "БАӘ",
+        "Таиланд": "Таиланд",
+        "Вьетнам": "Вьетнам",
+        "Китай": "Қытай • Хайнань",
+        "Мальдивы": "Мальдив",
+        "Грузия": "Грузия",
+        "Индия": "Үндістан • Гоа",
+        "Шри-Ланка": "Шри-Ланка",
+        "Азербайджан": "Әзербайжан",
+        "Катар": "Катар • Доха",
+        "Индонезия": "Индонезия • Бали",
+        "Малайзия": "Малайзия",
+        "Сингапур": "Сингапур",
+        "Другие направления": "Еуропа және әлем"
+      }
+    },
+
+    uz: {
+      htmlLang: "uz",
+      navDest: "Yoʻnalishlar",
+      navHot: "Qaynoq turlar",
+      navContacts: "Aloqa",
+      themeDay: "Kun",
+      themeNight: "Tun",
+      agencySub: "Chimkent • Menejer Laura",
+      promoBanner: "Chimkent (CIT) va Olmaota (ALA) • Barcha turoperatorlar",
+      tagline: "Bir daqiqada yigʻiladigan dam olish",
+      subtitle: "Xizmat yoki mamlakatni tanlang — bosqichma-bosqich yordamchi Laura uchun aniq soʻrovni tayyorlaydi.",
+      svcTours: "Turlar",
+      svcToursSub: "CIT / ALA dan toʻgʻridan-toʻgʻri charter va doimiy reyslar",
+      svcFlights: "Aviachiptalar",
+      svcFlightsSub: "Dunyo boʻylab parvozlar, yuk va qulay ulanishlar",
+      svcVisas: "Vizalar",
+      svcVisasSub: "Shengen, AQSh, Buyuk Britaniya, Osiyo vizalari",
+      svcInsurance: "Tibbiy sugʻurta",
+      svcInsuranceSub: "Sayohat, viza va faol dam olish uchun polislar",
+      choose: "Tanlash",
+      destTitle: "Qayerga uchmoqchisiz?",
+      destHint: "Mamlakatni bosing — usta shu yoʻnalish bilan ochiladi",
+      allDirs: (n) => `Barcha ${n} yoʻnalish`,
+      collapseDirs: "Roʻyxatni yopish",
+      seasonsSummary: "Qish 2026–2027 • Yoz 2027 • Yil davomida",
+      hotSectionTitle: "Qaynoq turlar toʻplami",
+      hotSectionSub: "Chimkent va Olmaotadan dolzarb yoʻnalishlar — sana va narxni aniqlash uchun bosing",
+      hotCustomBtn: "Shaxsiy tur tanlash",
+      hotEmptyTitle: "Qaynoq takliflar yangilanmoqda",
+      hotEmptySub: "Soʻrov qoldiring — Laura bugungi dolzarb reyslarni yuboradi.",
+      priceFrom: (val) => `${val} dan`,
+      nightsShort: (n) => `${n} kecha`,
+      bentoSectionSuffix: "Chimkentda",
+      bentoSectionSub: "Boʻlib toʻlash, ishonchli turoperatorlar, Altura BM ofisi va 2GISʼda 5.0 reyting",
+      instKicker: "Ortiqcha toʻlovsiz boʻlib toʻlash",
+      installmentsTitle: "Kaspi (12/24 oy) va Halyk Bank boʻlib toʻlash",
+      installmentsText: "Paketli turlarni onlayn yoki ofisda bir necha daqiqada boʻlib toʻlashga rasmiylashtiramiz.",
+      kaspiChip: "Kaspi • 12 va 24 oy",
+      halykChip: "Halyk Bank • Boʻlib toʻlash",
+      instCalcBtn: "Boʻlib toʻlashga hisoblash",
+      instToast: "Kaspi / Halyk boʻlib toʻlash opsiyasi yoqildi",
+      whyPrefix: "Nega aynan",
+      whyTitle: "Barcha turoperatorlar bitta oynada",
+      advantages: [
+        "CIT va ALA dan toʻgʻridan-toʻgʻri charter va doimiy reyslarni solishtiramiz",
+        "Turlar, aviachiptalar, vizalar va sugʻurta ortiqcha ovoragarchiliksiz",
+        "Uyga qaytgunga qadar Lauraning shaxsiy hamrohligi"
+      ],
+      contactsKicker: "Aloqa va ofis",
+      contactsTitle: "Sizni ofisda yoki onlayn kutamiz",
+      address: "Chimkent sh., Tavke xon shoh koʻchasi 92, Altura BM, 1-qavat, 105-ofis",
+      district: "Al-Farobiy tumani",
+      hours: "Du–Sha 10:00–19:00, tanaffus 13:00–14:00",
+      hoursNote: "Yakshanba — dam olish kuni",
+      waCallsLabel: "WhatsApp va qoʻngʻiroqlar",
+      twoGisKicker: "2GISʼda tasdiqlangan",
+      twoGisTitle: "Mijozlarning yuqori bahosi",
+      twoGisCounts: (r, rev) => `2GISʼda <strong>${r} baho</strong> • <strong>${rev} sharh</strong>`,
+      twoGisBtn: "2GISʼda sharhlar va yoʻnalish",
+      leaveReqBtn: "Soʻrov qoldirish",
+      footerCabinet: "Kabinet",
+      footerDisclaimer: "Saytdagi narxlar tanishtiruv xarakteriga ega — aniq hisobni menejerdan aniqlashtiring.",
+      launcherLaura: "Laura bilan tanlash",
+      launcherMgr: (m) => `Tanlash (${m})`,
+      draftLabel: "Qoralama",
+      draftReset: "Tiklash",
+      // Wizard & buttons
+      stepOf: (s, t) => `${s} / ${t} qadam`,
+      back: "Orqaga",
+      next: "Keyingi",
+      copy: "Soʻrovni nusxalash",
+      copied: "Nusxalandi ✓",
+      sendWaLaura: "Lauraʼga WhatsAppʼda yuborish",
+      sendWaGeneric: "WhatsAppʼda yuborish",
+      insuranceRangeHint: "Safar boshlanish va tugash sanasini tanlang",
+      flightRangeHint: "Ketish va qaytish sanasini tanlang",
+      calPickHint: "Taqvimdan sanani tanlang",
+      calPickedPrefix: "Tanlandi",
+      calStartPickEnd: (d) => `Boshlanishi: ${d} • tugash sanasini tanlang`,
+      calSinglePicked: (d) => `Tanlangan sana: ${d}`,
+      quickDates: ["Yaqin haftada", "Shu oyda", "Moslashuvchan sanalar"],
+      months: ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"],
+      weekdays: ["Du", "Se", "Ch", "Pa", "Ju", "Sh", "Ya"],
+      step1CountryQ: "Qayerga dam olishga boramiz?",
+      step1CountrySub: "Mamlakatni tanlang — kurortlar va tayyor takliflarni darhol koʻrsatamiz.",
+      step1CountryGroup: "Qozogʻistondan yoʻnalishlar",
+      changeBtn: "Oʻzgartirish",
+      step1ResortQ: "Kurortni yoki tayyor turni tanlang",
+      resortsLabel: "Kurortlar",
+      anyResort: "Istalgan kurort",
+      matchedTitle: "Mos tur takliflari",
+      matchedCount: (n) => `${n} ta tur`,
+      matchedWaBtn: "Shu turni xohlayman → WhatsApp",
+      matchedAltBtn: "Boshqa variant kerak — shaxsiy tanlash",
+      matchedEmptyTitle: "Shu parametrlar boʻyicha variantlarni qoʻlda tanlaymiz",
+      matchedEmptySub: (m) => `Soʻrov qoldiring — ${m} turoperatorlar bazasini tekshirib, WhatsAppʼga yuboradi.`,
+      step2ToursQ: "Qayerdan uchamiz va qanday parvoz?",
+      step2ToursSub: "Chimkent yoki Olmaotadan qulay reyslarni tanlaymiz.",
+      depCityLabel: "Uchish shahri",
+      flightTypeLabel: "Parvoz turi",
+      operatorLabel: "Turoperator (ixtiyoriy)",
+      step3ToursQ: "Uchish sanasi va davomiyligi",
+      nightsLabel: "Kechalar soni",
+      step4ToursQ: "Kim boradi va qanday mehmonxona?",
+      adultsTitle: "Kattalar",
+      adultsSub18: "18 yoshdan",
+      adultsSub12: "12 yoshdan",
+      childrenTitle: "Bolalar",
+      childrenSub17: "0–17 yosh",
+      childrenSub11: "0–11 yosh",
+      childLabel: (i) => `Bola ${i}`,
+      ageUnit: (a) => `${a} yosh`,
+      starsLabel: "Mehmonxona toifasi",
+      mealLabel: "Ovqatlanish",
+      step5ToursQ: "Mos turlar va aloqa maʼlumotlaringiz",
+      budgetLabel: "Taxminiy byudjet",
+      customBudgetPh: "Yoki oʻz summangizni kiriting (masalan: 2 500 $)",
+      instToggleSub: "Menejer oylik toʻlovni darhol hisoblab beradi",
+      flightsStep1Q: "Parvoz yoʻnalishi",
+      flightDirLabel: "Yoʻnalish",
+      roundTrip: "Borish va qaytish",
+      oneWay: "Bir tomonga",
+      fromLabel: "Qayerdan",
+      toLabel: "Qayerga",
+      toPh: "Qoʻnish shahri",
+      popularCitiesLabel: "Mashhur shaharlar",
+      flightsStep2RangeQ: "Borish va qaytish sanalari",
+      flightsStep2OneQ: "Uchish sanasi",
+      flightsStep3Q: "Yoʻlovchilar va xizmat klassi",
+      cabinLabel: "Xizmat klassi",
+      flightsStep4Q: "Chiptalarni yuborish uchun aloqa",
+      visasStep1Q: "Qaysi davlatga viza kerak?",
+      popularDirsLabel: "Mashhur yoʻnalishlar",
+      otherCountryPh: "Yoki boshqa davlatni kiriting",
+      visaPurposeLabel: "Safar maqsadi",
+      visasStep2Q: "Muddatlar va ariza beruvchilar",
+      approxDatesLabel: "Taxminiy safar sanalari",
+      applicantsTitle: "Ariza beruvchilar soni",
+      applicantsSub: "Kattalar va bolalar",
+      agesLabel: "Yoshlari",
+      visasStep3Q: "Viza maslahati uchun aloqa",
+      insStep1Q: "Safar davlati va polis sanalari",
+      insCountryPh: "Safar davlatini kiriting",
+      insStep2Q: "Sugʻurtalanuvchilar va opsiyalar",
+      insuredCountTitle: "Sugʻurtalanuvchilar soni",
+      insuredCountSub: "Butun oila yoki 1 kishi uchun polis",
+      insuredAgesLabel: "Yoshlari",
+      activeRestTitle: "Faol dam olish / sport",
+      activeRestSub: "Changʻi, dayving, serfing, ekskursiyalar",
+      insStep3Q: "Polisni rasmiylashtirish uchun aloqa",
+      contactsGroup: "Aloqa maʼlumotlaringiz",
+      firstNameLabel: "Ismingiz *",
+      firstNamePh: "Masalan: Aydana",
+      lastNameLabel: "Familiyangiz",
+      optionalPh: "Ixtiyoriy",
+      phoneLabel: "Telefon / WhatsApp",
+      notesLabel: "Istaklaringiz",
+      notesPh: "Birinchi qirgʻoq, akvapark, yuk yoki boshqa tafsilotlar...",
+      summaryTitle: (m) => `Soʻrov xulosasi (${m})`,
+      errNameRequired: "Yuborishdan oldin ismingizni kiriting",
+      toastWaOpen: "Tayyor soʻrov bilan WhatsApp ochilmoqda",
+      toastCopied: "Soʻrov buferga nusxalandi",
+      countries: {
+        "Турция": "Turkiya",
+        "Египет": "Misr",
+        "ОАЭ": "BAA",
+        "Таиланд": "Tailand",
+        "Вьетнам": "Vyetnam",
+        "Китай": "Xitoy • Xaynan",
+        "Мальдивы": "Maldiv",
+        "Грузия": "Gruziya",
+        "Индия": "Hindiston • Goa",
+        "Шри-Ланка": "Shri-Lanka",
+        "Азербайджан": "Ozarbayjon",
+        "Катар": "Qatar • Doha",
+        "Индонезия": "Indoneziya • Bali",
+        "Малайзия": "Malayziya",
+        "Сингапур": "Singapur",
+        "Другие направления": "Yevropa va dunyo"
+      }
+    }
+  };
+
+  window.LARA_I18N = LARA_I18N;
 
   window.LARA_CATALOG = {
     defaultSettings: DEFAULT_SETTINGS,
@@ -235,12 +767,6 @@
      Shared Pure UI Utilities (`window.LARA_UI`)
      ------------------------------------------------------------------------ */
 
-  const MONTHS_RU = [
-    "Январь", "Февраль", "Март", "Апрель", "Май", "Июнь",
-    "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"
-  ];
-  const WEEKDAYS_RU = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
-
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -283,8 +809,9 @@
     showToast._t = window.setTimeout(() => el.classList.remove("is-visible"), 2600);
   }
 
+  // 2D-aware sliding indicator (supports both single-row and wrapped multi-row segmented controls)
   function syncSegmentedIndicators(scope = document) {
-    const groups = scope.querySelectorAll ? scope.querySelectorAll(".ios-segmented") : [];
+    const groups = scope && scope.querySelectorAll ? scope.querySelectorAll(".ios-segmented") : [];
     groups.forEach((group) => {
       const visibleBtns = Array.from(group.querySelectorAll(".ios-seg-btn")).filter(
         (b) => b.style.display !== "none" && !b.hidden
@@ -302,14 +829,30 @@
         group.prepend(ind);
       }
       const w = activeBtn.offsetWidth;
+      const h = activeBtn.offsetHeight;
       const x = activeBtn.offsetLeft;
-      if (w > 0) {
+      const y = activeBtn.offsetTop;
+      if (w > 0 && h > 0) {
         group.classList.add("has-indicator");
         ind.style.width = `${w}px`;
-        ind.style.transform = `translateX(${x}px)`;
+        ind.style.height = `${h}px`;
+        ind.style.top = "0";
+        ind.style.bottom = "auto";
+        ind.style.transform = `translate(${x}px, ${y}px)`;
         ind.style.opacity = "1";
       }
     });
+  }
+
+  function initHeaderScroll() {
+    const headers = document.querySelectorAll(".floating-header");
+    if (!headers.length) return;
+    const sync = () => {
+      const scrolled = window.scrollY > 8;
+      headers.forEach((h) => h.classList.toggle("is-scrolled", scrolled));
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
   }
 
   function defaultSvgFaviconDataUrl() {
@@ -321,7 +864,6 @@
     const s = settings || DEFAULT_SETTINGS;
     const root = document.documentElement;
 
-    // 1. Accent Preset
     const preset = ACCENT_PRESETS[s.accentPreset] || ACCENT_PRESETS.lara;
     root.style.setProperty("--brand-orange", preset.orange);
     root.style.setProperty("--brand-teal", preset.teal);
@@ -332,11 +874,9 @@
     root.style.setProperty("--orb-orange", preset.orbA);
     root.style.setProperty("--orb-teal", preset.orbB);
 
-    // 2. Ambient Orbs
     const orbs = document.querySelector(".ambient-orbs");
     if (orbs) orbs.style.display = s.ambientOrbs === false ? "none" : "";
 
-    // 3. Logo Avatar Slots + Dynamic Favicon
     const logoSrc = String(s.logoDataUrl || "").trim();
     document.querySelectorAll("[data-logo-slot]").forEach((slot) => {
       const fb = slot.querySelector("[data-logo-fallback]");
@@ -372,7 +912,6 @@
     fav.href = logoSrc || defaultSvgFaviconDataUrl();
   }
 
-  // Client-side Canvas image resizer/compressor
   function compressImageFile(file, { maxWidth = 800, maxHeight = 800, preserveAlpha = false, quality = 0.8 } = {}) {
     return new Promise((resolve, reject) => {
       if (!file) return reject(new Error("Файл не выбран"));
@@ -398,9 +937,7 @@
             ctx.fillRect(0, 0, w, h);
           }
           ctx.drawImage(img, 0, 0, w, h);
-          const mime = preserveAlpha ? "image/png" : "image/jpeg";
-          const dataUrl = preserveAlpha ? canvas.toDataURL("image/webp", 0.88) : canvas.toDataURL(mime, quality);
-          // Fallback to PNG if browser doesn't encode WebP
+          const dataUrl = preserveAlpha ? canvas.toDataURL("image/webp", 0.88) : canvas.toDataURL("image/jpeg", quality);
           const finalUrl = preserveAlpha && !dataUrl.startsWith("data:image/webp")
             ? canvas.toDataURL("image/png")
             : dataUrl;
@@ -417,8 +954,8 @@
   }
 
   window.LARA_UI = {
-    MONTHS_RU,
-    WEEKDAYS_RU,
+    MONTHS_RU: LARA_I18N.ru.months,
+    WEEKDAYS_RU: LARA_I18N.ru.weekdays,
     escapeHtml,
     pad2,
     toIso,
@@ -427,6 +964,7 @@
     formatPrice,
     showToast,
     syncSegmentedIndicators,
+    initHeaderScroll,
     applyBrandAndAppearance,
     compressImageFile
   };

@@ -968,9 +968,11 @@
     if (dimSlider) dimSlider.value = String(s.heroDimming ?? 30);
     if (dimVal) dimVal.textContent = `${s.heroDimming ?? 30}%`;
 
-    // Ambient orbs
+    // Ambient orbs & Language Switcher
     const orbsChk = $("#set-ambientOrbs");
     if (orbsChk) orbsChk.checked = s.ambientOrbs !== false;
+    const langChk = $("#set-showLanguageSwitcher");
+    if (langChk) langChk.checked = s.showLanguageSwitcher !== false;
 
     // Default theme segmented
     $$("[data-def-theme]").forEach((btn) => {
@@ -1359,6 +1361,15 @@
       });
     }
 
+    const langSwitchChk = $("#set-showLanguageSwitcher");
+    if (langSwitchChk) {
+      langSwitchChk.addEventListener("change", () => {
+        state.content.settings.showLanguageSwitcher = langSwitchChk.checked;
+        syncDraftAndStatus();
+        showToast(langSwitchChk.checked ? "Переключатель RU / KZ / UZ включён" : "Переключатель языка скрыт");
+      });
+    }
+
     $$("[data-def-theme]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.content.settings.defaultTheme = btn.dataset.defTheme;
@@ -1495,6 +1506,7 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     initTheme();
+    if (ui.initHeaderScroll) ui.initHeaderScroll();
     initAdminEvents();
     if (window.sessionStorage.getItem(AUTH_SESSION_KEY) === "1") {
       showCabinet();

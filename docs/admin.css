@@ -507,8 +507,11 @@
   appearance: none;
   -webkit-appearance: none;
   background: var(--border-strong);
-  outline: none;
   margin-block: 6px;
+}
+
+.apple-range:focus:not(:focus-visible) {
+  outline: none;
 }
 
 .apple-range::-webkit-slider-thumb {

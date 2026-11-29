@@ -81,25 +81,31 @@
       </a>
 
       <nav class="header-nav" aria-label="Основная навигация">
-        <a href="#destinations">Направления</a>
+        <a href="#destinations" id="nav-dest-link">Направления</a>
         <a href="#hot" id="nav-hot-link">Горящие</a>
-        <a href="#contacts">Контакты</a>
+        <a href="#contacts" id="nav-contacts-link">Контакты</a>
       </nav>
 
       <div class="header-right">
+        <div class="ios-segmented lang-segmented" id="lang-segmented" role="group" aria-label="Выбор языка">
+          <button type="button" class="ios-seg-btn is-active" data-set-lang="ru" aria-label="Русский язык">RU</button>
+          <button type="button" class="ios-seg-btn" data-set-lang="kz" aria-label="Қазақ тілі">KZ</button>
+          <button type="button" class="ios-seg-btn" data-set-lang="uz" aria-label="Oʻzbek tili">UZ</button>
+        </div>
+
         <div class="ios-segmented theme-segmented" id="theme-segmented" role="group" aria-label="Выбор темы">
           <button type="button" class="ios-seg-btn is-active" data-set-theme="light" aria-label="Дневная тема">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="12" cy="12" r="4"></circle>
               <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
             </svg>
-            <span class="theme-seg-text">День</span>
+            <span class="theme-seg-text" id="theme-day-label">День</span>
           </button>
           <button type="button" class="ios-seg-btn" data-set-theme="dark" aria-label="Ночная тема">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
-            <span class="theme-seg-text">Ночь</span>
+            <span class="theme-seg-text" id="theme-night-label">Ночь</span>
           </button>
         </div>
 
@@ -447,7 +453,7 @@
           <button type="button" class="ios-seg-btn is-active" role="tab" data-wizard-service="tours">Туры</button>
           <button type="button" class="ios-seg-btn" role="tab" data-wizard-service="flights">Авиабилеты</button>
           <button type="button" class="ios-seg-btn" role="tab" data-wizard-service="visas">Визы</button>
-          <button type="button" class="ios-seg-btn" role="tab" data-wizard-service="insurance">Страховка</button>
+          <button type="button" class="ios-seg-btn" role="tab" data-wizard-service="insurance">Медстраховка</button>
         </div>
 
         <div class="wizard-progress-track" aria-hidden="true">

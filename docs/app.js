@@ -1,11 +1,12 @@
 /**
- * Lara Travel — Main Storefront & Guided Step-by-Step Wizard (`docs/app.js`)
+ * Lara Travel — Storefront, RU/KZ/UZ Localization & Step-by-Step Wizard (`docs/app.js`)
  *
- * Fully synchronized with `docs/data/content.json` and local Admin Draft:
- * - Dynamic logo avatar & favicon, hero backdrop + contrast dimming, ambient orbs,
- *   default theme & accent palette, visible/hidden sections with Bento auto-symmetry,
- *   active services, hot tours limit (3/4/6), featured countries, advantages list,
- *   custom WhatsApp greeting, and optional Instagram / Telegram SF-Symbols pills.
+ * Synchronized with `docs/data/content.json`, local Admin Draft, and `window.LARA_I18N`:
+ * - Semantic RU / KZ / UZ switcher persisted in `localStorage` (`lara_travel_lang`),
+ *   controllable via `settings.showLanguageSwitcher` in Admin «Профи» mode
+ * - Appends `Язык клиента: KZ` / `Язык клиента: UZ` to Laura's WhatsApp lead message
+ * - Dynamic logo avatar & favicon, hero backdrop + dimming, ambient orbs, accent presets,
+ *   section & service toggles, hot tour limits, featured countries, and social pills
  */
 
 (function () {
@@ -13,24 +14,25 @@
 
   const catalog = window.LARA_CATALOG;
   const ui = window.LARA_UI;
-  if (!catalog || !ui) {
-    console.error("LARA_CATALOG / LARA_UI missing.");
+  const i18nMap = window.LARA_I18N;
+  if (!catalog || !ui || !i18nMap) {
+    console.error("LARA_CATALOG / LARA_UI / LARA_I18N missing.");
     return;
   }
 
   const {
-    MONTHS_RU,
-    WEEKDAYS_RU,
     escapeHtml,
     toIso,
     isoToRuDate: formatRuDate,
     formatPrice,
     showToast,
     syncSegmentedIndicators,
+    initHeaderScroll,
     applyBrandAndAppearance
   } = ui;
 
   const STORAGE_THEME_KEY = "lara_travel_theme";
+  const STORAGE_LANG_KEY = "lara_travel_lang";
   const DRAFT_STORAGE_KEY = "lara_travel_content_draft_v1";
   const REDUCED_MOTION =
     window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -42,9 +44,41 @@
     tours: []
   };
   let hasLocalDraft = false;
+  let userLang = (() => {
+    try {
+      const saved = window.localStorage.getItem(STORAGE_LANG_KEY);
+      return saved === "kz" || saved === "uz" ? saved : "ru";
+    } catch (e) {
+      return "ru";
+    }
+  })();
 
   const $ = (sel, scope = document) => scope.querySelector(sel);
   const $$ = (sel, scope = document) => Array.from(scope.querySelectorAll(sel));
+
+  function getActiveLang() {
+    if (siteContent.settings && siteContent.settings.showLanguageSwitcher === false) {
+      return "ru";
+    }
+    return userLang;
+  }
+
+  function dict() {
+    return i18nMap[getActiveLang()] || i18nMap.ru;
+  }
+
+  function trCountry(ruName) {
+    const d = dict();
+    return (d.countries && d.countries[ruName]) || ruName;
+  }
+
+  function resolveLocalizedSetting(key) {
+    const lang = getActiveLang();
+    const s = siteContent.settings;
+    if (lang === "ru") return s[key];
+    const d = dict();
+    return d[key] !== undefined ? d[key] : s[key];
+  }
 
   // Live Kazakhstan phone mask: +7 (7XX) XXX-XX-XX
   function formatKzPhone(raw) {
@@ -118,7 +152,7 @@
   window.addEventListener("resize", () => syncSegmentedIndicators(document), { passive: true });
 
   /* ------------------------------------------------------------------------
-     1. Load content.json + Overlay Local Draft + Hydrate Storefront
+     1. Load content.json + Draft + Hydrate Multilingual Storefront
      ------------------------------------------------------------------------ */
 
   async function loadSiteContent() {
@@ -181,16 +215,35 @@
     }
   }
 
-  function initThemeEvents() {
-    const segGroup = $("#theme-segmented");
-    if (!segGroup) return;
-    $$("[data-set-theme]", segGroup).forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const next = btn.dataset.setTheme;
-        window.localStorage.setItem(STORAGE_THEME_KEY, next);
-        applyTheme(next);
+  function initHeaderControls() {
+    const themeSeg = $("#theme-segmented");
+    if (themeSeg) {
+      $$("[data-set-theme]", themeSeg).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.dataset.setTheme;
+          window.localStorage.setItem(STORAGE_THEME_KEY, next);
+          applyTheme(next);
+        });
       });
-    });
+    }
+
+    const langSeg = $("#lang-segmented");
+    if (langSeg) {
+      $$("[data-set-lang]", langSeg).forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const next = btn.dataset.setLang;
+          if (next !== "ru" && next !== "kz" && next !== "uz") return;
+          userLang = next;
+          try {
+            window.localStorage.setItem(STORAGE_LANG_KEY, next);
+          } catch (e) {}
+          applySettingsToDom();
+          renderMainSections();
+          if (wizardState.isOpen) renderWizardStep("none");
+          window.requestAnimationFrame(() => syncSegmentedIndicators(document));
+        });
+      });
+    }
   }
 
   function renderSocialLinks(s) {
@@ -224,14 +277,28 @@
 
   function applySettingsToDom() {
     const s = siteContent.settings;
+    const d = dict();
+    const lang = getActiveLang();
+
+    document.documentElement.setAttribute("lang", d.htmlLang || "ru");
+
+    // Language Switcher Visibility & Active Pill
+    const langSeg = $("#lang-segmented");
+    if (langSeg) {
+      langSeg.style.display = s.showLanguageSwitcher === false ? "none" : "";
+      $$("[data-set-lang]", langSeg).forEach((btn) => {
+        const active = btn.dataset.setLang === lang;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      });
+    }
 
     // Appearance: accent palette, ambient orbs, logo avatar + favicon, theme
     applyBrandAndAppearance(s);
     applyTheme();
 
     // Hero backdrop & contrast dimming
-    const root = document.documentElement;
-    root.style.setProperty("--hero-dim", ((Number(s.heroDimming) || 0) / 100).toFixed(2));
+    document.documentElement.style.setProperty("--hero-dim", ((Number(s.heroDimming) || 0) / 100).toFixed(2));
     const heroImg = $("#hero-backdrop-img");
     if (heroImg) {
       const bg = String(s.heroBackdrop || "").trim();
@@ -243,34 +310,152 @@
       }
     }
 
-    // Text bindings
+    // Header Navigation & Theme Labels
+    const navDest = $("#nav-dest-link");
+    const navHot = $("#nav-hot-link");
+    const navContacts = $("#nav-contacts-link");
+    if (navDest) navDest.textContent = d.navDest;
+    if (navHot) navHot.textContent = d.navHot;
+    if (navContacts) navContacts.textContent = d.navContacts;
+
+    const dayLbl = $("#theme-day-label");
+    const nightLbl = $("#theme-night-label");
+    if (dayLbl) dayLbl.textContent = d.themeDay;
+    if (nightLbl) nightLbl.textContent = d.themeNight;
+
+    // Localized or Custom Settings Binding
+    const localizedKeys = new Set([
+      "agencySub",
+      "promoBanner",
+      "tagline",
+      "subtitle",
+      "hotSectionTitle",
+      "hotSectionSub",
+      "installmentsTitle",
+      "installmentsText",
+      "address",
+      "district",
+      "hours",
+      "hoursNote",
+      "footerDisclaimer"
+    ]);
+
     $$("[data-setting]").forEach((el) => {
       const key = el.dataset.setting;
-      if (s[key] === undefined || s[key] === null) return;
+      const val = localizedKeys.has(key) ? resolveLocalizedSetting(key) : s[key];
+      if (val === undefined || val === null) return;
       if (key === "tagline") {
-        const words = String(s.tagline).trim().split(/\s+/);
+        const words = String(val).trim().split(/\s+/);
         if (words.length > 2) {
           const tail = words.slice(-2).join(" ");
           const head = words.slice(0, -2).join(" ");
           el.innerHTML = `${escapeHtml(head)} <span class="hero-accent">${escapeHtml(tail)}</span>`;
         } else {
-          el.textContent = s.tagline;
+          el.textContent = String(val);
         }
       } else {
-        el.textContent = String(s[key]);
+        el.textContent = String(val);
       }
     });
 
-    if (s.agencyName) {
-      document.title = `${s.agencyName} — Турагентство в Шымкенте | Туры, авиабилеты, визы и страховки`;
+    // Service Cards & Wizard Service Tabs Translation
+    const svcCardsMeta = {
+      tours: { title: d.svcTours, sub: d.svcToursSub },
+      flights: { title: d.svcFlights, sub: d.svcFlightsSub },
+      visas: { title: d.svcVisas, sub: d.svcVisasSub },
+      insurance: { title: d.svcInsurance, sub: d.svcInsuranceSub }
+    };
+    const chevronSvg = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`;
+
+    $$("[data-service-card]").forEach((card) => {
+      const k = card.dataset.serviceCard;
+      const meta = svcCardsMeta[k];
+      if (!meta) return;
+      const tEl = $(".service-card-title", card);
+      const sEl = $(".service-card-sub", card);
+      const aEl = $(".service-card-arrow", card);
+      if (tEl) tEl.textContent = meta.title;
+      if (sEl) sEl.textContent = meta.sub;
+      if (aEl) aEl.innerHTML = `${escapeHtml(d.choose)} ${chevronSvg}`;
+    });
+
+    $$("[data-wizard-service]").forEach((tab) => {
+      const k = tab.dataset.wizardService;
+      if (svcCardsMeta[k]) tab.textContent = svcCardsMeta[k].title;
+    });
+
+    // Destination Panel & Hot Custom Button
+    const destPanel = $("#destination-panel");
+    if (destPanel) {
+      const lbl = $(".panel-label", destPanel);
+      const hints = $$(".panel-hint", destPanel);
+      if (lbl) lbl.textContent = d.destTitle;
+      if (hints[0]) hints[0].textContent = d.destHint;
+      if (hints[1]) hints[1].textContent = d.seasonsSummary;
     }
+
+    const hotCustomBtn = $("#hot-custom-btn");
+    if (hotCustomBtn) hotCustomBtn.textContent = d.hotCustomBtn;
+
+    // Bento Static Headings & Buttons
+    const contactsSection = $("#contacts");
+    if (contactsSection) {
+      const secTitle = $(".section-title", contactsSection);
+      const secSub = $(".section-sub", contactsSection);
+      if (secTitle) secTitle.innerHTML = `${escapeHtml(s.agencyName || "Lara Travel")} ${escapeHtml(d.bentoSectionSuffix)}`;
+      if (secSub) secSub.textContent = d.bentoSectionSub;
+    }
+
+    const instCard = $("#bento-installments-card");
+    if (instCard) {
+      const kicker = $(".bento-kicker", instCard);
+      const chips = $$(".bank-chip", instCard);
+      const btn = $("#bento-installment-btn");
+      if (kicker) kicker.textContent = d.instKicker;
+      if (chips[0]) chips[0].innerHTML = `<span class="bank-dot kaspi" aria-hidden="true"></span>${escapeHtml(d.kaspiChip)}`;
+      if (chips[1]) chips[1].innerHTML = `<span class="bank-dot halyk" aria-hidden="true"></span>${escapeHtml(d.halykChip)}`;
+      if (btn) btn.textContent = d.instCalcBtn;
+    }
+
+    const whyCard = $("#bento-why-card");
+    if (whyCard) {
+      const kicker = $(".bento-kicker", whyCard);
+      const title = $(".bento-title", whyCard);
+      if (kicker) kicker.textContent = `${d.whyPrefix} ${s.agencyName || "Lara Travel"}`;
+      if (title) title.textContent = d.whyTitle;
+    }
+
+    const contactsCard = $("#bento-contacts-card");
+    if (contactsCard) {
+      const kicker = $(".bento-kicker", contactsCard);
+      const title = $(".bento-title", contactsCard);
+      if (kicker) kicker.textContent = d.contactsKicker;
+      if (title) title.textContent = d.contactsTitle;
+      const metaItems = $$(".contact-item .contact-meta", contactsCard);
+      if (metaItems[2]) {
+        metaItems[2].innerHTML = `${escapeHtml(d.waCallsLabel)} • <a href="mailto:${escapeHtml(s.email)}" id="contact-email-link">${escapeHtml(s.email)}</a>`;
+      }
+    }
+
+    const twoGisCard = $("#bento-twogis-card");
+    if (twoGisCard) {
+      const kicker = $(".bento-kicker", twoGisCard);
+      const title = $(".bento-title", twoGisCard);
+      const gisBtn = $("#twogis-main-link");
+      const reqBtn = $("[data-open-wizard-any]", twoGisCard);
+      if (kicker) kicker.textContent = d.twoGisKicker;
+      if (title) title.textContent = d.twoGisTitle;
+      if (gisBtn) gisBtn.textContent = d.twoGisBtn;
+      if (reqBtn) reqBtn.textContent = d.leaveReqBtn;
+    }
+
+    const adminLink = $(".footer-admin-link");
+    if (adminLink) adminLink.textContent = d.footerCabinet;
 
     const launcherLabel = $("#floating-launcher-label");
     if (launcherLabel) {
-      launcherLabel.textContent =
-        s.manager && s.manager.trim().toLowerCase() !== "лаура"
-          ? `Подобрать (${s.manager.trim()})`
-          : "Подобрать с Лаурой";
+      const mgr = String(s.manager || "Лаура").trim();
+      launcherLabel.textContent = mgr.toLowerCase() === "лаура" ? d.launcherLaura : d.launcherMgr(mgr);
     }
 
     // Section visibility + Bento auto-symmetry
@@ -279,35 +464,26 @@
       const key = el.dataset.sectionBlock;
       el.style.display = sec[key] === false ? "none" : "";
     });
-    const navHot = $("#nav-hot-link");
     if (navHot) navHot.style.display = sec.hotTours === false ? "none" : "";
+    if (contactsCard) contactsCard.classList.toggle("is-full", sec.twoGisCard === false);
 
-    const contactsCard = $("#bento-contacts-card");
-    if (contactsCard) {
-      contactsCard.classList.toggle("is-full", sec.twoGisCard === false);
-    }
-
-    // Enabled Services + Symmetrical Service Grid
+    // Enabled Services + Symmetrical Grid
     const enabledServices = getEnabledServices();
     const svcGrid = $("#service-grid");
     if (svcGrid) {
       svcGrid.dataset.cols = String(enabledServices.length);
       $$("[data-service-card]", svcGrid).forEach((card) => {
-        const active = enabledServices.includes(card.dataset.serviceCard);
-        card.style.display = active ? "" : "none";
+        card.style.display = enabledServices.includes(card.dataset.serviceCard) ? "" : "none";
       });
     }
 
-    // Destination panel hides only if Tours service is disabled
-    const destPanel = $("#destination-panel");
-    const hotCustomBtn = $("#hot-custom-btn");
     const toursOn = enabledServices.includes("tours");
     if (destPanel) destPanel.style.display = toursOn ? "" : "none";
     if (hotCustomBtn) hotCustomBtn.style.display = toursOn ? "" : "none";
 
-    // Wizard service tabs sync
     const wizTabs = $("#wizard-service-tabs");
     if (wizTabs) {
+      wizTabs.dataset.count = String(enabledServices.length);
       $$("[data-wizard-service]", wizTabs).forEach((tab) => {
         const active = enabledServices.includes(tab.dataset.wizardService);
         tab.style.display = active ? "" : "none";
@@ -316,12 +492,12 @@
       wizTabs.style.display = enabledServices.length <= 1 ? "none" : "";
     }
 
-    // Why Lara Travel advantages list
+    // Advantages list
     const whyList = $("#why-list");
     if (whyList) {
-      const items = Array.isArray(s.advantages) && s.advantages.length
-        ? s.advantages
-        : catalog.defaultSettings.advantages;
+      const items = lang === "ru"
+        ? (Array.isArray(s.advantages) && s.advantages.length ? s.advantages : d.advantages)
+        : d.advantages;
       whyList.innerHTML = items
         .map(
           (item) => `
@@ -334,12 +510,11 @@
         .join("");
     }
 
-    // Phone, WhatsApp, Email, 2GIS & Socials
+    // Links, Phone, 2GIS & Socials
     const cleanPhone = String(s.whatsappNumber || "77755414448").replace(/\D/g, "");
     const telHref = `tel:+${cleanPhone}`;
-    const waHello = s.whatsappGreeting
-      ? s.whatsappGreeting.replace(/:$/, "")
-      : `Здравствуйте, ${s.manager || "Лаура"}! Хочу подобрать тур.`;
+    const langTag = lang !== "ru" ? `\nЯзык клиента: ${lang.toUpperCase()}` : "";
+    const waHello = (s.whatsappGreeting ? s.whatsappGreeting.replace(/:$/, "") : `Здравствуйте, ${s.manager || "Лаура"}! Хочу подобрать тур.`) + langTag;
     const headerWa = $("#header-wa-link");
     if (headerWa) headerWa.href = `${getWaBaseUrl()}${encodeURIComponent(waHello)}`;
 
@@ -351,9 +526,7 @@
       fPhone.textContent = s.phoneDisplay;
     }
 
-    const cEmail = $("#contact-email-link");
     const fEmail = $("#footer-email-link");
-    if (cEmail) cEmail.href = `mailto:${s.email}`;
     if (fEmail) {
       fEmail.href = `mailto:${s.email}`;
       fEmail.textContent = s.email;
@@ -361,7 +534,7 @@
 
     const countsEl = $("#twogis-counts");
     if (countsEl) {
-      countsEl.innerHTML = `<strong>${escapeHtml(s.twoGisRatingsCount)} оценки</strong> • <strong>${escapeHtml(s.twoGisReviewsCount)} отзывов</strong> в 2GIS`;
+      countsEl.innerHTML = d.twoGisCounts(escapeHtml(s.twoGisRatingsCount), escapeHtml(s.twoGisReviewsCount));
     }
     const quoteText = $("#twogis-quote-text");
     const quoteAuthor = $("#twogis-quote-author");
@@ -376,20 +549,27 @@
 
     const footerAddr = $("#footer-copy-address");
     if (footerAddr) {
-      footerAddr.textContent = `© 2026 ${s.agencyName}, Шымкент • ${s.address}`;
+      footerAddr.textContent = `© 2026 ${s.agencyName} • ${resolveLocalizedSetting("address")}`;
     }
 
     renderSocialLinks(s);
 
     const draftPill = $("#draft-preview-pill");
     const clearBtn = $("#draft-clear-btn");
-    if (draftPill) draftPill.style.display = hasLocalDraft ? "inline-flex" : "none";
-    if (clearBtn && !clearBtn.dataset.bound) {
-      clearBtn.dataset.bound = "1";
-      clearBtn.addEventListener("click", () => {
-        window.localStorage.removeItem(DRAFT_STORAGE_KEY);
-        window.location.reload();
-      });
+    if (draftPill) {
+      draftPill.style.display = hasLocalDraft ? "inline-flex" : "none";
+      const sp = draftPill.querySelector("span");
+      if (sp) sp.textContent = d.draftLabel;
+    }
+    if (clearBtn) {
+      clearBtn.textContent = d.draftReset;
+      if (!clearBtn.dataset.bound) {
+        clearBtn.dataset.bound = "1";
+        clearBtn.addEventListener("click", () => {
+          window.localStorage.removeItem(DRAFT_STORAGE_KEY);
+          window.location.reload();
+        });
+      }
     }
   }
 
@@ -452,10 +632,9 @@
   function renderHotTours() {
     const hotGrid = $("#hot-grid");
     if (!hotGrid) return;
+    const d = dict();
 
     const limit = Number(siteContent.settings.hotToursLimit) || 4;
-    hotGrid.dataset.limit = String(limit);
-
     const hotList = (siteContent.tours || [])
       .filter((t) => t.active && t.isHot)
       .slice(0, limit);
@@ -463,22 +642,22 @@
     if (!hotList.length) {
       hotGrid.innerHTML = `
         <div class="glass-card" style="padding: 24px; grid-column: 1 / -1;">
-          <div style="font-weight: 700; margin-bottom: 6px;">Горящие предложения обновляются</div>
-          <div style="font-size: 14px; color: var(--text-secondary);">Оставьте заявку в мастере — менеджер пришлёт актуальные горящие вылеты на сегодня.</div>
+          <div style="font-weight: 700; margin-bottom: 6px;">${escapeHtml(d.hotEmptyTitle)}</div>
+          <div style="font-size: 14px; color: var(--text-secondary);">${escapeHtml(d.hotEmptySub)}</div>
         </div>
       `;
       return;
     }
 
-    // Match grid symmetry to actual rendered count if fewer than limit exist
     const effectiveCols = hotList.length === 3 ? 3 : hotList.length <= 2 ? 3 : limit;
     hotGrid.dataset.limit = String(effectiveCols);
 
     hotGrid.innerHTML = hotList
       .map((tour, idx) => {
         const badgeTone = String(tour.flightType || "").toLowerCase().includes("чартер") ? "accent" : "teal";
-        const nightsText = tour.nights ? `${tour.nights} ноч.` : "";
+        const nightsText = tour.nights ? d.nightsShort(tour.nights) : "";
         const datePart = tour.dateFrom ? `${tour.dateFrom} • ` : "";
+        const countryDisp = trCountry(tour.country);
         return `
           <button
             type="button"
@@ -487,7 +666,7 @@
             data-hot-tour-id="${escapeHtml(tour.id)}"
           >
             <div class="hot-media">
-              <img src="${escapeHtml(tour.image || "assets/cat-beach.jpg")}" alt="${escapeHtml(tour.title || tour.country)}" loading="lazy" />
+              <img src="${escapeHtml(tour.image || "assets/cat-beach.jpg")}" alt="${escapeHtml(tour.title || countryDisp)}" loading="lazy" />
               <div class="hot-badges">
                 <span class="glass-badge">${escapeHtml(tour.departureCity || "Шымкент (CIT)")}</span>
                 <span class="glass-badge ${badgeTone}">${escapeHtml(tour.flightType || "Прямой")}</span>
@@ -496,15 +675,15 @@
             </div>
             <div class="hot-body">
               ${tour.promoBadge ? `<span class="hot-promo-chip">${escapeHtml(tour.promoBadge)}</span>` : ""}
-              <h3 class="hot-title">${escapeHtml(tour.country)}${tour.resort ? ` • ${escapeHtml(tour.resort)}` : ""}</h3>
+              <h3 class="hot-title">${escapeHtml(countryDisp)}${tour.resort ? ` • ${escapeHtml(tour.resort)}` : ""}</h3>
               <div class="hot-resort">${escapeHtml(tour.hotelName || tour.title || "")} ${escapeHtml(tour.hotelStars || "")} • ${escapeHtml(tour.meal || "")}</div>
               <div class="hot-footer">
                 <div>
-                  <div class="hot-price">от ${escapeHtml(formatPrice(tour.price, tour.currency))}</div>
-                  <div class="hot-price-sub">${escapeHtml(tour.operator || "за человека")}</div>
+                  <div class="hot-price">${escapeHtml(d.priceFrom(formatPrice(tour.price, tour.currency)))}</div>
+                  <div class="hot-price-sub">${escapeHtml(tour.operator || "")}</div>
                 </div>
                 <span class="hot-cta-pill">
-                  Выбрать
+                  ${escapeHtml(d.choose)}
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
                 </span>
               </div>
@@ -544,18 +723,21 @@
   }
 
   function renderMainSections() {
+    const d = dict();
     const featuredSet = new Set(siteContent.settings.featuredCountries || []);
     const orderedDests = [
-      ...catalog.destinations.filter((d) => featuredSet.has(d.country)),
-      ...catalog.destinations.filter((d) => !featuredSet.has(d.country))
+      ...catalog.destinations.filter((dest) => featuredSet.has(dest.country)),
+      ...catalog.destinations.filter((dest) => !featuredSet.has(dest.country))
     ];
-    const hasExtra = orderedDests.some((d) => !featuredSet.has(d.country));
+    const hasExtra = orderedDests.some((dest) => !featuredSet.has(dest.country));
 
     const tilesGrid = $("#country-tiles-grid");
+    const wasExpanded = tilesGrid && tilesGrid.classList.contains("is-expanded");
     if (tilesGrid) {
       tilesGrid.innerHTML = orderedDests
         .map((dest, idx) => {
           const isFeatured = featuredSet.size ? featuredSet.has(dest.country) : idx < 8;
+          const displayLabel = getActiveLang() === "ru" ? dest.label : trCountry(dest.country);
           return `
             <button
               type="button"
@@ -564,7 +746,7 @@
               style="--d: ${Math.min(idx * 25, 180)}ms;"
             >
               <div>
-                <div class="country-tile-name">${escapeHtml(dest.label)}</div>
+                <div class="country-tile-name">${escapeHtml(displayLabel)}</div>
                 <div class="country-tile-meta">${escapeHtml(dest.tag)}</div>
               </div>
               <svg class="country-tile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -595,17 +777,20 @@
       });
     }
 
-    const expandRow = $("#country-expand-row");
     const toggleBtn = $("#toggle-all-countries");
     const toggleLabel = $("#toggle-all-label");
     if (toggleBtn) toggleBtn.style.display = hasExtra ? "" : "none";
+    if (toggleLabel) {
+      toggleLabel.textContent = wasExpanded ? d.collapseDirs : d.allDirs(catalog.destinations.length);
+    }
     if (toggleBtn && tilesGrid && !toggleBtn.dataset.bound) {
       toggleBtn.dataset.bound = "1";
       toggleBtn.addEventListener("click", () => {
         const expanded = tilesGrid.classList.toggle("is-expanded");
         toggleBtn.setAttribute("aria-expanded", String(expanded));
+        const curDict = dict();
         if (toggleLabel) {
-          toggleLabel.textContent = expanded ? "Свернуть список" : `Все ${catalog.destinations.length} направлений`;
+          toggleLabel.textContent = expanded ? curDict.collapseDirs : curDict.allDirs(catalog.destinations.length);
         }
       });
     }
@@ -620,6 +805,8 @@
     }
 
     $$("[data-open-service]").forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = "1";
       btn.addEventListener("click", () => {
         const requested = btn.dataset.openService;
         const enabled = getEnabledServices();
@@ -634,6 +821,8 @@
     });
 
     $$("[data-open-wizard-any]").forEach((btn) => {
+      if (btn.dataset.bound) return;
+      btn.dataset.bound = "1";
       btn.addEventListener("click", () => {
         const svc = getEnabledServices()[0];
         openWizard({
@@ -646,7 +835,8 @@
     });
 
     const floatingLauncher = $("#floating-launcher");
-    if (floatingLauncher) {
+    if (floatingLauncher && !floatingLauncher.dataset.bound) {
+      floatingLauncher.dataset.bound = "1";
       floatingLauncher.addEventListener("click", () => {
         const svc = getEnabledServices()[0];
         openWizard({
@@ -659,7 +849,8 @@
     }
 
     const bentoInstallmentBtn = $("#bento-installment-btn");
-    if (bentoInstallmentBtn) {
+    if (bentoInstallmentBtn && !bentoInstallmentBtn.dataset.bound) {
+      bentoInstallmentBtn.dataset.bound = "1";
       bentoInstallmentBtn.addEventListener("click", () => {
         const svc = getEnabledServices().includes("tours") ? "tours" : getEnabledServices()[0];
         openWizard({
@@ -669,7 +860,7 @@
           confirmedSteps: svc === "tours" ? [5] : [],
           tours: { pickingCountry: true, country: "", installment: true }
         });
-        showToast("Опция рассрочки Kaspi / Halyk уже включена");
+        showToast(dict().instToast);
       });
     }
 
@@ -679,7 +870,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     4. Custom Apple Calendar Component
+     4. Custom Apple Calendar Component (Localized Months & Weekdays)
      ------------------------------------------------------------------------ */
 
   const calView = {
@@ -689,6 +880,7 @@
   };
 
   function renderAppleCalendarHtml({ mode, startIso, endIso, quickMode, rangeHint }) {
+    const d = dict();
     const today = getTodayStart();
     const firstOfMonth = new Date(calView.year, calView.month, 1);
     const daysInMonth = new Date(calView.year, calView.month + 1, 0).getDate();
@@ -717,17 +909,17 @@
       return `<button type="button" class="${classes.join(" ")}" data-cal-day="${iso}" ${isPast ? "disabled" : ""}>${dayNum}</button>`;
     }).join("");
 
-    const quickPills = ["Ближайшая неделя", "В этом месяце", "Гибкие даты"];
+    const quickPills = d.quickDates;
 
-    let rangeText = "Выберите дату на календаре";
+    let rangeText = d.calPickHint;
     if (quickMode) {
-      rangeText = `Выбрано: ${quickMode}`;
+      rangeText = `${d.calPickedPrefix}: ${quickMode}`;
     } else if (mode === "range") {
       if (startIso && endIso) rangeText = `${formatRuDate(startIso)} — ${formatRuDate(endIso)}`;
-      else if (startIso) rangeText = `Начало: ${formatRuDate(startIso)} • выберите дату окончания`;
-      else rangeText = rangeHint || "Выберите дату туда и дату обратно";
+      else if (startIso) rangeText = d.calStartPickEnd(formatRuDate(startIso));
+      else rangeText = rangeHint || d.flightRangeHint;
     } else if (startIso) {
-      rangeText = `Выбранная дата: ${formatRuDate(startIso)}`;
+      rangeText = d.calSinglePicked(formatRuDate(startIso));
     }
 
     const flipClass = calView.flipDir === "next" ? "flip-next" : calView.flipDir === "prev" ? "flip-prev" : "";
@@ -748,14 +940,14 @@
           <button type="button" class="cal-nav-btn" data-cal-nav="-1" ${canGoPrev ? "" : "disabled"} aria-label="Предыдущий месяц">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
           </button>
-          <span class="cal-month">${MONTHS_RU[calView.month]} ${calView.year}</span>
+          <span class="cal-month">${d.months[calView.month]} ${calView.year}</span>
           <button type="button" class="cal-nav-btn" data-cal-nav="1" aria-label="Следующий месяц">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
 
         <div class="cal-weekdays">
-          ${WEEKDAYS_RU.map((d) => `<span>${d}</span>`).join("")}
+          ${d.weekdays.map((w) => `<span>${w}</span>`).join("")}
         </div>
 
         <div class="cal-days ${flipClass}">
@@ -785,7 +977,7 @@
   }
 
   /* ------------------------------------------------------------------------
-     5. Smart Live Tour Matching Engine
+     5. Smart Live Tour Matching Engine & WhatsApp Handoff
      ------------------------------------------------------------------------ */
 
   function getMatchingToursForWizard() {
@@ -818,13 +1010,19 @@
     const t = wizardState.tours;
     const c = wizardState.contact;
     const s = siteContent.settings;
+    const lang = getActiveLang();
     const childrenText =
       t.children > 0
         ? `, ${t.children} дет. (возраст: ${t.childAges.map((a) => `${a} лет`).join(", ")})`
         : "";
     const lines = [
       `Здравствуйте, ${s.manager || "Лаура"}! Интересует готовое предложение с сайта ${s.agencyName || "Lara Travel"}:`,
-      "",
+      ""
+    ];
+    if (lang !== "ru") {
+      lines.push(`Язык клиента: ${lang.toUpperCase()}`);
+    }
+    lines.push(
       `Тур: ${tour.title || `${tour.country} • ${tour.resort}`}`,
       `Отель: ${tour.hotelName || ""} ${tour.hotelStars || ""} | Питание: ${tour.meal || ""}`,
       `Направление: ${tour.country}${tour.resort ? ` (${tour.resort})` : ""}`,
@@ -834,7 +1032,7 @@
       `Ориентир цены: от ${formatPrice(tour.price, tour.currency)}`,
       `Состав: ${t.adults} взр.${childrenText}`,
       `Рассрочка Kaspi / Halyk: ${t.installment ? "Да, рассчитать" : "Уточнить"}`
-    ];
+    );
     const fullName = [c.firstName.trim(), c.lastName.trim()].filter(Boolean).join(" ");
     if (fullName) lines.push(`Клиент: ${fullName}`);
     if (c.phone.trim()) lines.push(`Телефон: ${c.phone.trim()}`);
@@ -844,13 +1042,14 @@
 
   function renderMatchedToursBlockHtml(step) {
     if (!wizardState.tours.country) return "";
+    const d = dict();
     const matches = getMatchingToursForWizard();
     const mgr = siteContent.settings.manager || "Лаура";
     if (!matches.length) {
       return `
         <div class="matched-empty-box" id="wizard-matched-empty">
-          <strong>По этим параметрам подберём актуальные варианты вручную</strong>
-          <span>Оставьте заявку в мастере — ${escapeHtml(mgr)} проверит все базы туроператоров РК и пришлёт подборку в WhatsApp.</span>
+          <strong>${escapeHtml(d.matchedEmptyTitle)}</strong>
+          <span>${escapeHtml(d.matchedEmptySub(mgr))}</span>
         </div>
       `;
     }
@@ -859,8 +1058,8 @@
     return `
       <div class="matched-tours-box" id="wizard-matched-tours">
         <div class="matched-tours-head">
-          <span class="matched-tours-title">Подходящие предложения агентства</span>
-          <span class="matched-tours-count">${matches.length} ${matches.length === 1 ? "тур" : matches.length < 5 ? "тура" : "туров"}</span>
+          <span class="matched-tours-title">${escapeHtml(d.matchedTitle)}</span>
+          <span class="matched-tours-count">${escapeHtml(d.matchedCount(matches.length))}</span>
         </div>
         <div class="matched-list">
           ${visible
@@ -874,16 +1073,16 @@
                       <span class="matched-meta">${escapeHtml(tour.flightType || "")} • ${escapeHtml(tour.departureCity || "")}</span>
                     </div>
                     <div class="matched-hotel">${escapeHtml(tour.hotelName || tour.title)} ${escapeHtml(tour.hotelStars || "")}</div>
-                    <div class="matched-meta">${escapeHtml(tour.resort || tour.country)} • ${escapeHtml(tour.dateFrom || "")} • ${escapeHtml(tour.nights || 7)} ноч. • ${escapeHtml(tour.meal || "")}</div>
+                    <div class="matched-meta">${escapeHtml(tour.resort || trCountry(tour.country))} • ${escapeHtml(tour.dateFrom || "")} • ${escapeHtml(d.nightsShort(tour.nights || 7))} • ${escapeHtml(tour.meal || "")}</div>
                     <div class="matched-bottom">
-                      <span class="matched-price">от ${escapeHtml(formatPrice(tour.price, tour.currency))}</span>
+                      <span class="matched-price">${escapeHtml(d.priceFrom(formatPrice(tour.price, tour.currency)))}</span>
                       <a
                         href="${getWaBaseUrl()}${encodeURIComponent(buildExactOfferWhatsAppMessage(tour))}"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="matched-wa-btn tactile"
                         data-pick-matched-wa="${escapeHtml(tour.id)}"
-                      >Хочу этот тур → WhatsApp</a>
+                      >${escapeHtml(d.matchedWaBtn)}</a>
                     </div>
                   </div>
                 </div>
@@ -891,7 +1090,7 @@
             )
             .join("")}
         </div>
-        ${step < 5 ? `<button type="button" class="matched-alt-btn tactile" id="matched-custom-btn">Нужен другой вариант — подобрать индивидуально</button>` : ""}
+        ${step < 5 ? `<button type="button" class="matched-alt-btn tactile" id="matched-custom-btn">${escapeHtml(d.matchedAltBtn)}</button>` : ""}
       </div>
     `;
   }
@@ -1027,39 +1226,43 @@
   }
 
   function buildSummaryChips() {
+    const d = dict();
     const s = wizardState.service;
     const chips = [];
     if (s === "tours") {
       const t = wizardState.tours;
       if (isConfirmed(1) && t.country) {
-        chips.push({ step: 1, label: `${t.country}${t.resort && t.resort !== "Любой курорт" ? ` • ${t.resort}` : ""}` });
+        chips.push({
+          step: 1,
+          label: `${trCountry(t.country)}${t.resort && t.resort !== "Любой курорт" ? ` • ${t.resort}` : ""}`
+        });
       }
       if (isConfirmed(2)) {
         const cityObj = findCity(t.city);
         chips.push({ step: 2, label: `${cityObj ? cityObj.shortName : t.city} • ${t.flightType}` });
       }
       if (isConfirmed(3)) {
-        const dateStr = t.dateIso ? formatRuDate(t.dateIso) : t.dateQuick || "Гибкие даты";
+        const dateStr = t.dateIso ? formatRuDate(t.dateIso) : t.dateQuick || d.quickDates[2];
         chips.push({ step: 3, label: `${dateStr} • ${t.nights}` });
       }
       if (isConfirmed(4)) {
-        chips.push({ step: 4, label: `${t.adults} взр.${t.children ? ` + ${t.children} дет.` : ""} • ${t.stars}` });
+        chips.push({ step: 4, label: `${t.adults} + ${t.children} • ${t.stars}` });
       }
-      if (t.installment) chips.push({ step: 5, label: "Рассрочка Kaspi / Halyk" });
+      if (t.installment) chips.push({ step: 5, label: d.installmentsTitle });
     } else if (s === "flights") {
       const f = wizardState.flights;
       if (isConfirmed(1) && f.to.trim()) chips.push({ step: 1, label: `${f.from} → ${f.to}` });
       if (isConfirmed(2)) {
-        const d = f.departIso
+        const dt = f.departIso
           ? `${formatRuDate(f.departIso)}${f.direction === "Туда и обратно" && f.returnIso ? ` – ${formatRuDate(f.returnIso)}` : ""}`
-          : f.dateQuick || "Гибкие даты";
-        chips.push({ step: 2, label: d });
+          : f.dateQuick || d.quickDates[2];
+        chips.push({ step: 2, label: dt });
       }
-      if (isConfirmed(3)) chips.push({ step: 3, label: `${f.adults} взр.${f.children ? ` + ${f.children} дет.` : ""} • ${f.cabin}` });
+      if (isConfirmed(3)) chips.push({ step: 3, label: `${f.adults}${f.children ? ` + ${f.children}` : ""} • ${f.cabin}` });
     } else if (s === "visas") {
       const v = wizardState.visas;
       if (isConfirmed(1) && v.country.trim()) chips.push({ step: 1, label: `${v.country} • ${v.purpose}` });
-      if (isConfirmed(2)) chips.push({ step: 2, label: `${v.applicants} чел. • ${v.approxDates}` });
+      if (isConfirmed(2)) chips.push({ step: 2, label: `${v.applicants} • ${v.approxDates}` });
     } else if (s === "insurance") {
       const ins = wizardState.insurance;
       if (isConfirmed(1) && ins.country.trim()) {
@@ -1068,9 +1271,9 @@
           : ins.dateQuick
           ? ` • ${ins.dateQuick}`
           : "";
-        chips.push({ step: 1, label: `${ins.country}${period}` });
+        chips.push({ step: 1, label: `${trCountry(ins.country)}${period}` });
       }
-      if (isConfirmed(2)) chips.push({ step: 2, label: `${ins.insuredCount} чел.${ins.activeRest ? " • Активный отдых" : ""}` });
+      if (isConfirmed(2)) chips.push({ step: 2, label: `${ins.insuredCount}${ins.activeRest ? ` • ${d.activeRestTitle}` : ""}` });
     }
     return chips;
   }
@@ -1078,9 +1281,14 @@
   function buildWhatsAppMessage() {
     const c = wizardState.contact;
     const s = siteContent.settings;
+    const lang = getActiveLang();
     const fullName = [c.firstName.trim(), c.lastName.trim()].filter(Boolean).join(" ") || "Не указано";
     const greeting = String(s.whatsappGreeting || "").trim() || `Здравствуйте, ${s.manager || "Лаура"}! Заявка с сайта ${s.agencyName || "Lara Travel"}:`;
     const lines = [greeting, ""];
+
+    if (lang !== "ru") {
+      lines.push(`Язык клиента: ${lang.toUpperCase()}`);
+    }
 
     if (wizardState.service === "tours") {
       const t = wizardState.tours;
@@ -1144,6 +1352,7 @@
 
   function renderChildAgesHtml(obj, prefix) {
     if (!obj.children) return "";
+    const d = dict();
     syncChildAgesArray(obj);
     return `
       <div class="child-ages-panel">
@@ -1152,13 +1361,13 @@
             (age, idx) => `
               <div class="child-age-card">
                 <div class="child-age-head">
-                  <span>Ребёнок ${idx + 1}</span>
-                  <strong>${age} ${age === 1 ? "год" : age >= 2 && age <= 4 ? "года" : "лет"}</strong>
+                  <span>${escapeHtml(d.childLabel(idx + 1))}</span>
+                  <strong>${escapeHtml(d.ageUnit(age))}</strong>
                 </div>
                 <div class="ios-stepper" style="justify-content: space-between;">
-                  <button type="button" class="stepper-btn" data-child-step="${prefix}:${idx}:-1" ${age <= 0 ? "disabled" : ""} aria-label="Уменьшить возраст ребёнка ${idx + 1}">−</button>
+                  <button type="button" class="stepper-btn" data-child-step="${prefix}:${idx}:-1" ${age <= 0 ? "disabled" : ""} aria-label="-">−</button>
                   <span class="stepper-val">${age}</span>
-                  <button type="button" class="stepper-btn" data-child-step="${prefix}:${idx}:1" ${age >= 17 ? "disabled" : ""} aria-label="Увеличить возраст ребёнка ${idx + 1}">+</button>
+                  <button type="button" class="stepper-btn" data-child-step="${prefix}:${idx}:1" ${age >= 17 ? "disabled" : ""} aria-label="+">+</button>
                 </div>
               </div>
             `
@@ -1169,48 +1378,50 @@
   }
 
   function renderContactAndSummaryHtml(extraTopHtml = "") {
+    const d = dict();
     const c = wizardState.contact;
     const msg = buildWhatsAppMessage();
     const mgr = siteContent.settings.manager || "Лаура";
     return `
       ${extraTopHtml}
       <div class="group-block">
-        <span class="group-label">Ваши контакты</span>
+        <span class="group-label">${escapeHtml(d.contactsGroup)}</span>
         <div class="apple-input-grid">
           <div class="apple-field">
-            <label for="wiz-first-name">Имя *</label>
-            <input type="text" id="wiz-first-name" class="apple-input ${wizardState.error && !c.firstName.trim() ? "is-invalid" : ""}" placeholder="Например: Айдана" value="${escapeHtml(c.firstName)}" />
+            <label for="wiz-first-name">${escapeHtml(d.firstNameLabel)}</label>
+            <input type="text" id="wiz-first-name" class="apple-input ${wizardState.error && !c.firstName.trim() ? "is-invalid" : ""}" placeholder="${escapeHtml(d.firstNamePh)}" value="${escapeHtml(c.firstName)}" />
           </div>
           <div class="apple-field">
-            <label for="wiz-last-name">Фамилия</label>
-            <input type="text" id="wiz-last-name" class="apple-input" placeholder="Необязательно" value="${escapeHtml(c.lastName)}" />
+            <label for="wiz-last-name">${escapeHtml(d.lastNameLabel)}</label>
+            <input type="text" id="wiz-last-name" class="apple-input" placeholder="${escapeHtml(d.optionalPh)}" value="${escapeHtml(c.lastName)}" />
           </div>
           <div class="apple-field full">
-            <label for="wiz-phone">Телефон / WhatsApp</label>
+            <label for="wiz-phone">${escapeHtml(d.phoneLabel)}</label>
             <input type="tel" id="wiz-phone" class="apple-input" placeholder="+7 (7XX) XXX-XX-XX" inputmode="tel" value="${escapeHtml(c.phone)}" />
           </div>
           <div class="apple-field full">
-            <label for="wiz-notes">Пожелания</label>
-            <textarea id="wiz-notes" class="apple-textarea" placeholder="Первая линия, аквапарк, багаж или любые детали...">${escapeHtml(c.notes)}</textarea>
+            <label for="wiz-notes">${escapeHtml(d.notesLabel)}</label>
+            <textarea id="wiz-notes" class="apple-textarea" placeholder="${escapeHtml(d.notesPh)}">${escapeHtml(c.notes)}</textarea>
           </div>
         </div>
         ${wizardState.error ? `<div class="wizard-error">${escapeHtml(wizardState.error)}</div>` : ""}
       </div>
 
       <div class="summary-box">
-        <span class="summary-box-title">Резюме заявки (${escapeHtml(mgr)})</span>
+        <span class="summary-box-title">${escapeHtml(d.summaryTitle(mgr))}</span>
         <pre class="summary-pre" id="wizard-summary-pre">${escapeHtml(msg)}</pre>
       </div>
     `;
   }
 
   function renderWizardStep(direction = "forward") {
+    const d = dict();
     const total = TOTAL_STEPS[wizardState.service];
     const step = Math.min(Math.max(1, wizardState.step), total);
     wizardState.step = step;
 
     const stepLabel = $("#wizard-step-label");
-    if (stepLabel) stepLabel.textContent = `Шаг ${step} из ${total}`;
+    if (stepLabel) stepLabel.textContent = d.stepOf(step, total);
 
     const dotsWrap = $("#wizard-step-dots");
     if (dotsWrap) {
@@ -1219,7 +1430,7 @@
         const isCurrent = sNum === step;
         const isDone = sNum < step || isConfirmed(sNum);
         const cls = isCurrent ? "step-dot is-current" : isDone ? "step-dot is-done" : "step-dot";
-        return `<button type="button" class="${cls}" data-dot-step="${sNum}" ${isDone && !isCurrent ? "" : "disabled"} aria-label="Шаг ${sNum}"></button>`;
+        return `<button type="button" class="${cls}" data-dot-step="${sNum}" ${isDone && !isCurrent ? "" : "disabled"} aria-label="${escapeHtml(d.stepOf(sNum, total))}"></button>`;
       }).join("");
       $$("[data-dot-step]:not(:disabled)", dotsWrap).forEach((dot) => {
         dot.addEventListener("click", () => {
@@ -1265,40 +1476,41 @@
       if (step === 1) {
         if (t.pickingCountry || !t.country) {
           contentHtml = `
-            <h2 class="step-question">Куда отправимся отдыхать?</h2>
-            <p class="step-desc">Выберите страну — сразу покажем курорты и готовые предложения.</p>
+            <h2 class="step-question">${escapeHtml(d.step1CountryQ)}</h2>
+            <p class="step-desc">${escapeHtml(d.step1CountrySub)}</p>
             <div class="group-block">
-              <span class="group-label">Направления из Казахстана</span>
+              <span class="group-label">${escapeHtml(d.step1CountryGroup)}</span>
               <div class="choice-grid">
                 ${catalog.destinations
-                  .map(
-                    (d) =>
-                      `<button type="button" class="choice-pill ${t.country === d.country ? "is-selected" : ""}" data-tour-country="${escapeHtml(d.country)}">${escapeHtml(d.label)}</button>`
-                  )
+                  .map((dest) => {
+                    const lbl = getActiveLang() === "ru" ? dest.label : trCountry(dest.country);
+                    return `<button type="button" class="choice-pill ${t.country === dest.country ? "is-selected" : ""}" data-tour-country="${escapeHtml(dest.country)}">${escapeHtml(lbl)}</button>`;
+                  })
                   .join("")}
               </div>
             </div>
           `;
         } else {
           const dest = findDest(t.country) || catalog.destinations[0];
+          const countryDisp = trCountry(dest.country);
           const resorts = ["Любой курорт", ...dest.resorts];
           contentHtml = `
             <div class="active-country-bar">
               <div class="active-country-info">
-                <span>${escapeHtml(dest.label)}</span>
+                <span>${escapeHtml(getActiveLang() === "ru" ? dest.label : countryDisp)}</span>
                 <span style="font-size: 12px; font-weight: 500; color: var(--text-tertiary);">${escapeHtml(dest.tag)}</span>
               </div>
-              <button type="button" class="active-country-change tactile" id="btn-change-country">${escapeHtml(dest.country)} • Сменить</button>
+              <button type="button" class="active-country-change tactile" id="btn-change-country">${escapeHtml(countryDisp)} • ${escapeHtml(d.changeBtn)}</button>
             </div>
-            <h2 class="step-question">Выберите курорт или готовый тур</h2>
+            <h2 class="step-question">${escapeHtml(d.step1ResortQ)}</h2>
             <div class="group-block">
-              <span class="group-label">Курорты • ${escapeHtml(dest.country)}</span>
+              <span class="group-label">${escapeHtml(d.resortsLabel)} • ${escapeHtml(countryDisp)}</span>
               <div class="choice-grid">
                 ${resorts
-                  .map(
-                    (r) =>
-                      `<button type="button" class="choice-pill ${t.resort === r ? "is-selected" : ""}" data-tour-resort="${escapeHtml(r)}">${escapeHtml(r)}</button>`
-                  )
+                  .map((r) => {
+                    const disp = r === "Любой курорт" ? d.anyResort : r;
+                    return `<button type="button" class="choice-pill ${t.resort === r ? "is-selected" : ""}" data-tour-resort="${escapeHtml(r)}">${escapeHtml(disp)}</button>`;
+                  })
                   .join("")}
               </div>
             </div>
@@ -1308,10 +1520,10 @@
       } else if (step === 2) {
         const operators = ["Любой", ...catalog.tourOperators];
         contentHtml = `
-          <h2 class="step-question">Откуда вылетаем и какой перелёт?</h2>
-          <p class="step-desc">Подберём оптимальные рейсы из Шымкента или Алматы.</p>
+          <h2 class="step-question">${escapeHtml(d.step2ToursQ)}</h2>
+          <p class="step-desc">${escapeHtml(d.step2ToursSub)}</p>
           <div class="group-block">
-            <span class="group-label">Город вылета</span>
+            <span class="group-label">${escapeHtml(d.depCityLabel)}</span>
             <div class="ios-segmented">
               ${catalog.departureCities
                 .map((c) => `<button type="button" class="ios-seg-btn ${t.city === c.id ? "is-active" : ""}" data-tour-city="${c.id}">${escapeHtml(c.name)}</button>`)
@@ -1319,7 +1531,7 @@
             </div>
           </div>
           <div class="group-block">
-            <span class="group-label">Тип перелёта</span>
+            <span class="group-label">${escapeHtml(d.flightTypeLabel)}</span>
             <div class="choice-grid">
               ${catalog.flightTypes
                 .map((f) => `<button type="button" class="choice-pill ${t.flightType === f.label ? "is-selected" : ""}" data-tour-flight="${escapeHtml(f.label)}">${escapeHtml(f.label)}</button>`)
@@ -1327,7 +1539,7 @@
             </div>
           </div>
           <div class="group-block">
-            <span class="group-label">Туроператор РК (необязательно)</span>
+            <span class="group-label">${escapeHtml(d.operatorLabel)}</span>
             <div class="choice-grid">
               ${operators
                 .map((op) => `<button type="button" class="choice-pill ${t.operator === op ? "is-selected" : ""}" data-tour-op="${escapeHtml(op)}">${escapeHtml(op)}</button>`)
@@ -1338,12 +1550,12 @@
       } else if (step === 3) {
         const nightsOptions = ["5–6 ночей", "7 ночей", "8–10 ночей", "11–14 ночей", "15+ ночей"];
         contentHtml = `
-          <h2 class="step-question">Даты вылета и длительность</h2>
+          <h2 class="step-question">${escapeHtml(d.step3ToursQ)}</h2>
           <div class="group-block">
             ${renderAppleCalendarHtml({ mode: "single", startIso: t.dateIso, endIso: "", quickMode: t.dateQuick })}
           </div>
           <div class="group-block">
-            <span class="group-label">Количество ночей</span>
+            <span class="group-label">${escapeHtml(d.nightsLabel)}</span>
             <div class="choice-grid">
               ${nightsOptions
                 .map((n) => `<button type="button" class="choice-pill ${t.nights === n ? "is-selected" : ""}" data-tour-nights="${escapeHtml(n)}">${escapeHtml(n)}</button>`)
@@ -1363,43 +1575,43 @@
           "UAI (ультра всё включено)"
         ];
         contentHtml = `
-          <h2 class="step-question">Кто едет и какой отель ищем?</h2>
+          <h2 class="step-question">${escapeHtml(d.step4ToursQ)}</h2>
           <div class="group-block">
             <div class="stepper-row">
               <div class="stepper-info">
-                <span class="stepper-title">Взрослые</span>
-                <span class="stepper-sub">От 18 лет</span>
+                <span class="stepper-title">${escapeHtml(d.adultsTitle)}</span>
+                <span class="stepper-sub">${escapeHtml(d.adultsSub18)}</span>
               </div>
               <div class="ios-stepper">
-                <button type="button" class="stepper-btn" data-step-count="tours:adults:-1" ${t.adults <= 1 ? "disabled" : ""} aria-label="Уменьшить количество взрослых">−</button>
+                <button type="button" class="stepper-btn" data-step-count="tours:adults:-1" ${t.adults <= 1 ? "disabled" : ""} aria-label="-">−</button>
                 <span class="stepper-val">${t.adults}</span>
-                <button type="button" class="stepper-btn" data-step-count="tours:adults:1" ${t.adults >= 8 ? "disabled" : ""} aria-label="Увеличить количество взрослых">+</button>
+                <button type="button" class="stepper-btn" data-step-count="tours:adults:1" ${t.adults >= 8 ? "disabled" : ""} aria-label="+">+</button>
               </div>
             </div>
 
             <div class="stepper-row">
               <div class="stepper-info">
-                <span class="stepper-title">Дети</span>
-                <span class="stepper-sub">От 0 до 17 лет</span>
+                <span class="stepper-title">${escapeHtml(d.childrenTitle)}</span>
+                <span class="stepper-sub">${escapeHtml(d.childrenSub17)}</span>
               </div>
               <div class="ios-stepper">
-                <button type="button" class="stepper-btn" data-step-count="tours:children:-1" ${t.children <= 0 ? "disabled" : ""} aria-label="Уменьшить количество детей">−</button>
+                <button type="button" class="stepper-btn" data-step-count="tours:children:-1" ${t.children <= 0 ? "disabled" : ""} aria-label="-">−</button>
                 <span class="stepper-val">${t.children}</span>
-                <button type="button" class="stepper-btn" data-step-count="tours:children:1" ${t.children >= 5 ? "disabled" : ""} aria-label="Увеличить количество детей">+</button>
+                <button type="button" class="stepper-btn" data-step-count="tours:children:1" ${t.children >= 5 ? "disabled" : ""} aria-label="+">+</button>
               </div>
             </div>
             ${renderChildAgesHtml(t, "tours")}
           </div>
 
           <div class="group-block">
-            <span class="group-label">Категория отеля</span>
+            <span class="group-label">${escapeHtml(d.starsLabel)}</span>
             <div class="choice-grid">
               ${starOptions.map((st) => `<button type="button" class="choice-pill ${t.stars === st ? "is-selected" : ""}" data-tour-stars="${escapeHtml(st)}">${escapeHtml(st)}</button>`).join("")}
             </div>
           </div>
 
           <div class="group-block">
-            <span class="group-label">Питание</span>
+            <span class="group-label">${escapeHtml(d.mealLabel)}</span>
             <div class="choice-grid">
               ${mealOptions.map((m) => `<button type="button" class="choice-pill ${t.meal === m ? "is-selected" : ""}" data-tour-meal="${escapeHtml(m)}">${escapeHtml(m)}</button>`).join("")}
             </div>
@@ -1408,20 +1620,20 @@
       } else if (step === 5) {
         const budgets = ["До 500 000 ₸", "500–900 тыс. ₸", "900 тыс.–1.5 млн ₸", "1.5 млн+ ₸", "Уточним в чате"];
         const extraTop = `
-          <h2 class="step-question">Подходящие туры и ваши контакты</h2>
+          <h2 class="step-question">${escapeHtml(d.step5ToursQ)}</h2>
           ${renderMatchedToursBlockHtml(5)}
           <div class="group-block">
-            <span class="group-label">Ориентировочный бюджет</span>
+            <span class="group-label">${escapeHtml(d.budgetLabel)}</span>
             <div class="choice-grid">
               ${budgets.map((b) => `<button type="button" class="choice-pill ${t.budget === b && !t.customBudget ? "is-selected" : ""}" data-tour-budget="${escapeHtml(b)}">${escapeHtml(b)}</button>`).join("")}
             </div>
-            <input type="text" id="wiz-custom-budget" class="apple-input" placeholder="Или укажите свою сумму (например: 2 500 $)" value="${escapeHtml(t.customBudget)}" />
+            <input type="text" id="wiz-custom-budget" class="apple-input" placeholder="${escapeHtml(d.customBudgetPh)}" value="${escapeHtml(t.customBudget)}" />
           </div>
 
           <label class="ios-toggle-row" for="wiz-installment">
             <div>
-              <div class="stepper-title">Нужна рассрочка Kaspi (12/24 мес.) или Halyk Bank</div>
-              <div class="stepper-sub">Менеджер сразу рассчитает ежемесячный платёж</div>
+              <div class="stepper-title">${escapeHtml(d.installmentsTitle)}</div>
+              <div class="stepper-sub">${escapeHtml(d.instToggleSub)}</div>
             </div>
             <input type="checkbox" id="wiz-installment" class="ios-switch" ${t.installment ? "checked" : ""} />
           </label>
@@ -1433,26 +1645,26 @@
       if (step === 1) {
         const popularTo = ["Дубай", "Стамбул", "Анталья", "Астана", "Алматы", "Тбилиси", "Баку", "Пхукет"];
         contentHtml = `
-          <h2 class="step-question">Маршрут авиаперелёта</h2>
+          <h2 class="step-question">${escapeHtml(d.flightsStep1Q)}</h2>
           <div class="group-block">
-            <span class="group-label">Направление</span>
+            <span class="group-label">${escapeHtml(d.flightDirLabel)}</span>
             <div class="ios-segmented">
-              <button type="button" class="ios-seg-btn ${f.direction === "Туда и обратно" ? "is-active" : ""}" data-flight-dir="Туда и обратно">Туда и обратно</button>
-              <button type="button" class="ios-seg-btn ${f.direction === "В одну сторону" ? "is-active" : ""}" data-flight-dir="В одну сторону">В одну сторону</button>
+              <button type="button" class="ios-seg-btn ${f.direction === "Туда и обратно" ? "is-active" : ""}" data-flight-dir="Туда и обратно">${escapeHtml(d.roundTrip)}</button>
+              <button type="button" class="ios-seg-btn ${f.direction === "В одну сторону" ? "is-active" : ""}" data-flight-dir="В одну сторону">${escapeHtml(d.oneWay)}</button>
             </div>
           </div>
           <div class="apple-input-grid">
             <div class="apple-field">
-              <label for="wiz-flight-from">Откуда</label>
+              <label for="wiz-flight-from">${escapeHtml(d.fromLabel)}</label>
               <input type="text" id="wiz-flight-from" class="apple-input" value="${escapeHtml(f.from)}" placeholder="Шымкент (CIT)" />
             </div>
             <div class="apple-field">
-              <label for="wiz-flight-to">Куда</label>
-              <input type="text" id="wiz-flight-to" class="apple-input" value="${escapeHtml(f.to)}" placeholder="Город прилёта" />
+              <label for="wiz-flight-to">${escapeHtml(d.toLabel)}</label>
+              <input type="text" id="wiz-flight-to" class="apple-input" value="${escapeHtml(f.to)}" placeholder="${escapeHtml(d.toPh)}" />
             </div>
           </div>
           <div class="group-block">
-            <span class="group-label">Популярные города прилёта</span>
+            <span class="group-label">${escapeHtml(d.popularCitiesLabel)}</span>
             <div class="choice-grid">
               ${popularTo.map((city) => `<button type="button" class="choice-pill ${f.to === city ? "is-selected" : ""}" data-flight-to-chip="${escapeHtml(city)}">${escapeHtml(city)}</button>`).join("")}
             </div>
@@ -1461,55 +1673,55 @@
       } else if (step === 2) {
         const isRange = f.direction === "Туда и обратно";
         contentHtml = `
-          <h2 class="step-question">${isRange ? "Даты туда и обратно" : "Дата вылета"}</h2>
+          <h2 class="step-question">${escapeHtml(isRange ? d.flightsStep2RangeQ : d.flightsStep2OneQ)}</h2>
           <div class="group-block">
             ${renderAppleCalendarHtml({
               mode: isRange ? "range" : "single",
               startIso: f.departIso,
               endIso: isRange ? f.returnIso : "",
               quickMode: f.dateQuick,
-              rangeHint: "Выберите дату вылета туда и дату возвращения"
+              rangeHint: d.flightRangeHint
             })}
           </div>
         `;
       } else if (step === 3) {
         const cabins = ["Эконом", "Комфорт", "Бизнес"];
         contentHtml = `
-          <h2 class="step-question">Пассажиры и класс перелёта</h2>
+          <h2 class="step-question">${escapeHtml(d.flightsStep3Q)}</h2>
           <div class="group-block">
             <div class="stepper-row">
               <div class="stepper-info">
-                <span class="stepper-title">Взрослые</span>
-                <span class="stepper-sub">От 12 лет</span>
+                <span class="stepper-title">${escapeHtml(d.adultsTitle)}</span>
+                <span class="stepper-sub">${escapeHtml(d.adultsSub12)}</span>
               </div>
               <div class="ios-stepper">
-                <button type="button" class="stepper-btn" data-step-count="flights:adults:-1" ${f.adults <= 1 ? "disabled" : ""} aria-label="Уменьшить количество взрослых">−</button>
+                <button type="button" class="stepper-btn" data-step-count="flights:adults:-1" ${f.adults <= 1 ? "disabled" : ""} aria-label="-">−</button>
                 <span class="stepper-val">${f.adults}</span>
-                <button type="button" class="stepper-btn" data-step-count="flights:adults:1" ${f.adults >= 8 ? "disabled" : ""} aria-label="Увеличить количество взрослых">+</button>
+                <button type="button" class="stepper-btn" data-step-count="flights:adults:1" ${f.adults >= 8 ? "disabled" : ""} aria-label="+">+</button>
               </div>
             </div>
             <div class="stepper-row">
               <div class="stepper-info">
-                <span class="stepper-title">Дети</span>
-                <span class="stepper-sub">От 0 до 11 лет</span>
+                <span class="stepper-title">${escapeHtml(d.childrenTitle)}</span>
+                <span class="stepper-sub">${escapeHtml(d.childrenSub11)}</span>
               </div>
               <div class="ios-stepper">
-                <button type="button" class="stepper-btn" data-step-count="flights:children:-1" ${f.children <= 0 ? "disabled" : ""} aria-label="Уменьшить количество детей">−</button>
+                <button type="button" class="stepper-btn" data-step-count="flights:children:-1" ${f.children <= 0 ? "disabled" : ""} aria-label="-">−</button>
                 <span class="stepper-val">${f.children}</span>
-                <button type="button" class="stepper-btn" data-step-count="flights:children:1" ${f.children >= 5 ? "disabled" : ""} aria-label="Увеличить количество детей">+</button>
+                <button type="button" class="stepper-btn" data-step-count="flights:children:1" ${f.children >= 5 ? "disabled" : ""} aria-label="+">+</button>
               </div>
             </div>
             ${renderChildAgesHtml(f, "flights")}
           </div>
           <div class="group-block">
-            <span class="group-label">Класс обслуживания</span>
+            <span class="group-label">${escapeHtml(d.cabinLabel)}</span>
             <div class="ios-segmented">
               ${cabins.map((c) => `<button type="button" class="ios-seg-btn ${f.cabin === c ? "is-active" : ""}" data-flight-cabin="${c}">${c}</button>`).join("")}
             </div>
           </div>
         `;
       } else if (step === 4) {
-        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">Контакты для отправки билетов</h2>`);
+        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">${escapeHtml(d.flightsStep4Q)}</h2>`);
       }
     } else if (wizardState.service === "visas") {
       const v = wizardState.visas;
@@ -1517,16 +1729,16 @@
         const visaCountries = ["Шенген (Европа)", "США", "Великобритания", "Канада", "Япония", "Китай", "Индия", "Сингапур"];
         const purposes = ["Туризм", "Бизнес", "Гостевая"];
         contentHtml = `
-          <h2 class="step-question">В какую страну нужна виза?</h2>
+          <h2 class="step-question">${escapeHtml(d.visasStep1Q)}</h2>
           <div class="group-block">
-            <span class="group-label">Популярные направления</span>
+            <span class="group-label">${escapeHtml(d.popularDirsLabel)}</span>
             <div class="choice-grid">
               ${visaCountries.map((c) => `<button type="button" class="choice-pill ${v.country === c ? "is-selected" : ""}" data-visa-country="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
             </div>
-            <input type="text" id="wiz-visa-country" class="apple-input" value="${escapeHtml(v.country)}" placeholder="Или введите другую страну" />
+            <input type="text" id="wiz-visa-country" class="apple-input" value="${escapeHtml(v.country)}" placeholder="${escapeHtml(d.otherCountryPh)}" />
           </div>
           <div class="group-block">
-            <span class="group-label">Цель поездки</span>
+            <span class="group-label">${escapeHtml(d.visaPurposeLabel)}</span>
             <div class="ios-segmented">
               ${purposes.map((p) => `<button type="button" class="ios-seg-btn ${v.purpose === p ? "is-active" : ""}" data-visa-purpose="${p}">${p}</button>`).join("")}
             </div>
@@ -1535,44 +1747,44 @@
       } else if (step === 2) {
         const datePresets = ["В ближайшие 1–2 месяца", "Через 3–6 месяцев", "Срочная подача", "Пока уточняем"];
         contentHtml = `
-          <h2 class="step-question">Сроки и состав заявителей</h2>
+          <h2 class="step-question">${escapeHtml(d.visasStep2Q)}</h2>
           <div class="group-block">
-            <span class="group-label">Примерные даты поездки</span>
+            <span class="group-label">${escapeHtml(d.approxDatesLabel)}</span>
             <div class="choice-grid">
-              ${datePresets.map((d) => `<button type="button" class="choice-pill ${v.approxDates === d ? "is-selected" : ""}" data-visa-dates="${escapeHtml(d)}">${escapeHtml(d)}</button>`).join("")}
+              ${datePresets.map((dp) => `<button type="button" class="choice-pill ${v.approxDates === dp ? "is-selected" : ""}" data-visa-dates="${escapeHtml(dp)}">${escapeHtml(dp)}</button>`).join("")}
             </div>
-            <input type="text" id="wiz-visa-dates" class="apple-input" value="${escapeHtml(v.approxDates)}" placeholder="Например: май 2027" />
+            <input type="text" id="wiz-visa-dates" class="apple-input" value="${escapeHtml(v.approxDates)}" placeholder="2027" />
           </div>
           <div class="stepper-row">
             <div class="stepper-info">
-              <span class="stepper-title">Количество заявителей</span>
-              <span class="stepper-sub">Взрослые и дети</span>
+              <span class="stepper-title">${escapeHtml(d.applicantsTitle)}</span>
+              <span class="stepper-sub">${escapeHtml(d.applicantsSub)}</span>
             </div>
             <div class="ios-stepper">
-              <button type="button" class="stepper-btn" data-step-count="visas:applicants:-1" ${v.applicants <= 1 ? "disabled" : ""} aria-label="Уменьшить количество заявителей">−</button>
+              <button type="button" class="stepper-btn" data-step-count="visas:applicants:-1" ${v.applicants <= 1 ? "disabled" : ""} aria-label="-">−</button>
               <span class="stepper-val">${v.applicants}</span>
-              <button type="button" class="stepper-btn" data-step-count="visas:applicants:1" ${v.applicants >= 10 ? "disabled" : ""} aria-label="Увеличить количество заявителей">+</button>
+              <button type="button" class="stepper-btn" data-step-count="visas:applicants:1" ${v.applicants >= 10 ? "disabled" : ""} aria-label="+">+</button>
             </div>
           </div>
           <div class="apple-field">
-            <label for="wiz-visa-ages">Возраст заявителей</label>
-            <input type="text" id="wiz-visa-ages" class="apple-input" value="${escapeHtml(v.ages)}" placeholder="Например: 34, 31 и ребёнок 6 лет" />
+            <label for="wiz-visa-ages">${escapeHtml(d.agesLabel)}</label>
+            <input type="text" id="wiz-visa-ages" class="apple-input" value="${escapeHtml(v.ages)}" placeholder="34, 31, 6" />
           </div>
         `;
       } else if (step === 3) {
-        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">Контакты для консультации по визе</h2>`);
+        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">${escapeHtml(d.visasStep3Q)}</h2>`);
       }
     } else if (wizardState.service === "insurance") {
       const ins = wizardState.insurance;
       if (step === 1) {
         const insCountries = ["Шенген / Европа", "Турция", "Египет", "ОАЭ", "Таиланд", "Вьетнам", "Весь мир"];
         contentHtml = `
-          <h2 class="step-question">Страна и даты полиса</h2>
+          <h2 class="step-question">${escapeHtml(d.insStep1Q)}</h2>
           <div class="group-block">
             <div class="choice-grid">
-              ${insCountries.map((c) => `<button type="button" class="choice-pill ${ins.country === c ? "is-selected" : ""}" data-ins-country="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
+              ${insCountries.map((c) => `<button type="button" class="choice-pill ${ins.country === c ? "is-selected" : ""}" data-ins-country="${escapeHtml(c)}">${escapeHtml(trCountry(c))}</button>`).join("")}
             </div>
-            <input type="text" id="wiz-ins-country" class="apple-input" value="${escapeHtml(ins.country)}" placeholder="Укажите страну поездки" />
+            <input type="text" id="wiz-ins-country" class="apple-input" value="${escapeHtml(ins.country)}" placeholder="${escapeHtml(d.insCountryPh)}" />
           </div>
           <div class="group-block">
             ${renderAppleCalendarHtml({
@@ -1580,38 +1792,38 @@
               startIso: ins.startIso,
               endIso: ins.endIso,
               quickMode: ins.dateQuick,
-              rangeHint: "Выберите дату начала и дату окончания поездки"
+              rangeHint: d.insuranceRangeHint
             })}
           </div>
         `;
       } else if (step === 2) {
         contentHtml = `
-          <h2 class="step-question">Застрахованные и опции</h2>
+          <h2 class="step-question">${escapeHtml(d.insStep2Q)}</h2>
           <div class="stepper-row">
             <div class="stepper-info">
-              <span class="stepper-title">Количество застрахованных</span>
-              <span class="stepper-sub">Полис на всю семью или 1 человека</span>
+              <span class="stepper-title">${escapeHtml(d.insuredCountTitle)}</span>
+              <span class="stepper-sub">${escapeHtml(d.insuredCountSub)}</span>
             </div>
             <div class="ios-stepper">
-              <button type="button" class="stepper-btn" data-step-count="insurance:insuredCount:-1" ${ins.insuredCount <= 1 ? "disabled" : ""} aria-label="Уменьшить количество застрахованных">−</button>
+              <button type="button" class="stepper-btn" data-step-count="insurance:insuredCount:-1" ${ins.insuredCount <= 1 ? "disabled" : ""} aria-label="-">−</button>
               <span class="stepper-val">${ins.insuredCount}</span>
-              <button type="button" class="stepper-btn" data-step-count="insurance:insuredCount:1" ${ins.insuredCount >= 10 ? "disabled" : ""} aria-label="Увеличить количество застрахованных">+</button>
+              <button type="button" class="stepper-btn" data-step-count="insurance:insuredCount:1" ${ins.insuredCount >= 10 ? "disabled" : ""} aria-label="+">+</button>
             </div>
           </div>
           <div class="apple-field">
-            <label for="wiz-ins-ages">Возраст застрахованных</label>
-            <input type="text" id="wiz-ins-ages" class="apple-input" value="${escapeHtml(ins.ages)}" placeholder="Например: 35, 32, 7" />
+            <label for="wiz-ins-ages">${escapeHtml(d.insuredAgesLabel)}</label>
+            <input type="text" id="wiz-ins-ages" class="apple-input" value="${escapeHtml(ins.ages)}" placeholder="35, 32, 7" />
           </div>
           <label class="ios-toggle-row" for="wiz-active-rest">
             <div>
-              <div class="stepper-title">Активный отдых / спорт</div>
-              <div class="stepper-sub">Горные лыжи, дайвинг, серфинг, экскурсии</div>
+              <div class="stepper-title">${escapeHtml(d.activeRestTitle)}</div>
+              <div class="stepper-sub">${escapeHtml(d.activeRestSub)}</div>
             </div>
             <input type="checkbox" id="wiz-active-rest" class="ios-switch" ${ins.activeRest ? "checked" : ""} />
           </label>
         `;
       } else if (step === 3) {
-        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">Контакты для оформления полиса</h2>`);
+        contentHtml = renderContactAndSummaryHtml(`<h2 class="step-question">${escapeHtml(d.insStep3Q)}</h2>`);
       }
     }
 
@@ -1622,22 +1834,22 @@
     const footer = $("#wizard-footer");
     const isFinal = step === total;
     const mgr = String(siteContent.settings.manager || "Лаура").trim();
-    const waCtaText = mgr.toLowerCase() === "лаура" ? "Отправить Лауре в WhatsApp" : "Отправить в WhatsApp";
+    const waCtaText = mgr.toLowerCase() === "лаура" ? d.sendWaLaura : d.sendWaGeneric;
 
     footer.classList.toggle("is-final", isFinal);
     footer.classList.toggle("has-prev", step > 1);
     footer.innerHTML = isFinal
       ? `
         <div class="wizard-footer-secondary">
-          <button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>
-          <button type="button" class="btn btn-glass tactile" id="wiz-copy">Скопировать заявку</button>
+          <button type="button" class="btn btn-glass tactile" id="wiz-prev">${escapeHtml(d.back)}</button>
+          <button type="button" class="btn btn-glass tactile" id="wiz-copy">${escapeHtml(d.copy)}</button>
         </div>
         <button type="button" class="btn btn-whatsapp tactile wizard-footer-primary" id="wiz-submit-wa">${escapeHtml(waCtaText)}</button>
       `
       : `
-        ${step > 1 ? `<button type="button" class="btn btn-glass tactile" id="wiz-prev">Назад</button>` : ""}
+        ${step > 1 ? `<button type="button" class="btn btn-glass tactile" id="wiz-prev">${escapeHtml(d.back)}</button>` : ""}
         <div class="wizard-footer-right">
-          <button type="button" class="btn btn-primary tactile" id="wiz-next">Далее</button>
+          <button type="button" class="btn btn-primary tactile" id="wiz-next">${escapeHtml(d.next)}</button>
         </div>
       `;
 
@@ -1857,21 +2069,23 @@
     }
     if (submitWa) {
       submitWa.addEventListener("click", () => {
+        const d = dict();
         if (!wizardState.contact.firstName.trim()) {
-          wizardState.error = "Пожалуйста, укажите ваше имя перед отправкой";
+          wizardState.error = d.errNameRequired;
           renderWizardStep("none");
           const fn = $("#wiz-first-name");
           if (fn) fn.focus();
           return;
         }
         window.open(`${getWaBaseUrl()}${encodeURIComponent(buildWhatsAppMessage())}`, "_blank", "noopener,noreferrer");
-        showToast("Открываем WhatsApp с готовой заявкой");
+        showToast(d.toastWaOpen);
       });
     }
     if (copyBtn) {
       copyBtn.addEventListener("click", async () => {
+        const d = dict();
         if (!wizardState.contact.firstName.trim()) {
-          wizardState.error = "Укажите ваше имя, чтобы скопировать полную заявку";
+          wizardState.error = d.errNameRequired;
           renderWizardStep("none");
           const fn = $("#wiz-first-name");
           if (fn) fn.focus();
@@ -1879,10 +2093,10 @@
         }
         try {
           await copyClipboard(buildWhatsAppMessage());
-          copyBtn.textContent = "Скопировано ✓";
-          showToast("Заявка скопирована в буфер обмена");
+          copyBtn.textContent = d.copied;
+          showToast(d.toastCopied);
           window.setTimeout(() => {
-            if (copyBtn) copyBtn.textContent = "Скопировать заявку";
+            if (copyBtn) copyBtn.textContent = dict().copy;
           }, 2200);
         } catch (err) {
           console.error(err);
@@ -1948,7 +2162,8 @@
   }
 
   document.addEventListener("DOMContentLoaded", async () => {
-    initThemeEvents();
+    if (initHeaderScroll) initHeaderScroll();
+    initHeaderControls();
     await loadSiteContent();
     applySettingsToDom();
     renderMainSections();
