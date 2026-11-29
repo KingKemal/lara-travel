@@ -5,7 +5,7 @@
     "agencySub": "Шымкент • Менеджер Лаура",
     "manager": "Лаура",
     "heroBackdrop": "assets/hero-backdrop.jpg",
-    "heroDimming": 75,
+    "heroDimming": 0,
     "ambientOrbs": true,
     "defaultTheme": "system",
     "accentPreset": "lara",
