@@ -1018,6 +1018,8 @@
     if (orbsChk) orbsChk.checked = s.ambientOrbs !== false;
     const langChk = $("#set-showLanguageSwitcher");
     if (langChk) langChk.checked = s.showLanguageSwitcher !== false;
+    const autoTrChk = $("#set-autoTranslate");
+    if (autoTrChk) autoTrChk.checked = s.autoTranslate !== false;
 
     // Default theme segmented
     $$("[data-def-theme]").forEach((btn) => {
@@ -1412,6 +1414,15 @@
         state.content.settings.showLanguageSwitcher = langSwitchChk.checked;
         syncDraftAndStatus();
         showToast(langSwitchChk.checked ? "Переключатель RU / KZ / UZ включён" : "Переключатель языка скрыт");
+      });
+    }
+
+    const autoTranslateChk = $("#set-autoTranslate");
+    if (autoTranslateChk) {
+      autoTranslateChk.addEventListener("change", () => {
+        state.content.settings.autoTranslate = autoTranslateChk.checked;
+        syncDraftAndStatus();
+        showToast(autoTranslateChk.checked ? "Автоперевод новых текстов включён" : "Автоперевод выключен — свои тексты показываются на русском");
       });
     }
 

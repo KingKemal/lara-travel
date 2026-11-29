@@ -849,3 +849,11 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-mode-panel.is-active { animation: none; }
 }
+
+/* Adaptive multilingual / long-label sizing */
+.admin-card-btn { white-space: normal; overflow-wrap: anywhere; text-align: center; line-height: 1.2; }
+.ios-toggle-row.compact > div { min-width: 0; }
+.ios-toggle-row.compact .stepper-sub { overflow-wrap: anywhere; }
+.tour-badges-inline > * { max-width: 100%; overflow-wrap: anywhere; }
+.pro-card .ios-seg-btn,
+#tour-modal-sheet .ios-seg-btn { white-space: normal; overflow-wrap: anywhere; text-align: center; }

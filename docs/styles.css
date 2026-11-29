@@ -2523,3 +2523,97 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ==================== ADAPTIVE MULTILINGUAL LABEL SIZING (RU / KZ / UZ) ==================== */
+/* Kazakh and Uzbek labels are often 20–45% longer than Russian: let every control flex, wrap and stay symmetric */
+
+.service-card-title,
+.hot-title,
+.country-tile-name,
+.section-title,
+.bento-title,
+.step-question {
+  overflow-wrap: break-word;
+  hyphens: auto;
+  text-wrap: balance;
+}
+
+.service-card-title { font-size: clamp(15px, 1.15vw + 10px, 16.5px); }
+.country-tile-name { overflow-wrap: anywhere; }
+.country-tile-meta,
+.service-card-sub,
+.hot-resort,
+.hot-price-sub,
+.matched-meta { overflow-wrap: anywhere; min-width: 0; }
+
+.btn,
+.hot-cta-pill,
+.matched-wa-btn,
+.matched-alt-btn,
+.hero-hot-jump-btn,
+.social-pill,
+.active-country-change {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.22;
+  text-wrap: balance;
+}
+
+.matched-wa-btn { min-height: 38px; padding-block: 6px; }
+.hot-cta-pill { max-width: 52%; }
+
+.hot-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hot-footer > div { min-width: 0; flex: 1 1 120px; }
+
+.hot-promo-chip,
+.summary-chip {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.hot-badges { flex-wrap: wrap; min-width: 0; }
+.glass-badge { max-width: 100%; }
+
+/* Form segmented controls inside wizard / modals can grow to two lines */
+.wizard-sheet .ios-segmented,
+.tour-modal-sheet .ios-segmented { min-width: 0; }
+.wizard-sheet .ios-seg-btn,
+.tour-modal-sheet .ios-seg-btn {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  min-height: 40px;
+  flex: 1 1 0;
+}
+
+.wizard-service-tabs .ios-seg-btn,
+[data-wizard-service] {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: center;
+  line-height: 1.18;
+}
+
+.choice-grid { min-width: 0; flex-wrap: wrap; }
+.wizard-footer .btn { flex: 1 1 auto; }
+
+.active-country-bar { flex-wrap: wrap; min-width: 0; }
+.active-country-info { min-width: 0; }
+
+.header-nav a { white-space: nowrap; }
+
+@media (max-width: 767px) {
+  .hot-cta-pill { max-width: 60%; font-size: 12px; padding: 7px 11px; }
+  .wizard-sheet .ios-seg-btn { font-size: 13px; padding-inline: 8px; }
+}

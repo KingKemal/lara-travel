@@ -73,6 +73,39 @@
     return (d.countries && d.countries[ruName]) || ruName;
   }
 
+  // Pre-translated dictionary only (resorts, tags, flights, badges, options) — no network
+  function trTerm(ruText) {
+    return ui.translateTerm ? ui.translateTerm(getActiveLang(), ruText) : ruText;
+  }
+
+  // Dictionary first, then safe cached auto-translation of custom cabinet texts
+  let rerenderTimer = 0;
+  function scheduleTranslationRerender() {
+    window.clearTimeout(rerenderTimer);
+    rerenderTimer = window.setTimeout(() => {
+      if (getActiveLang() === "ru") return;
+      applySettingsToDom();
+      renderMainSections();
+      const wizardSheet = $("#wizard-sheet");
+      const typing = wizardSheet && wizardSheet.contains(document.activeElement) &&
+        /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+      if (wizardState.isOpen && !typing) renderWizardStep("none");
+    }, 260);
+  }
+
+  const autoTranslator = ui.createAutoTranslator
+    ? ui.createAutoTranslator({ onUpdate: scheduleTranslationRerender })
+    : null;
+
+  function trAuto(ruText) {
+    const lang = getActiveLang();
+    if (lang === "ru" || ruText === undefined || ruText === null || ruText === "") return ruText;
+    const fromDict = ui.lookupTerm ? ui.lookupTerm(lang, ruText) : null;
+    if (fromDict !== null) return fromDict;
+    if (!autoTranslator || siteContent.settings.autoTranslate === false) return ruText;
+    return autoTranslator.translate(lang, ruText);
+  }
+
   function isDefaultSystemSetting(key, val) {
     const def = catalog.defaultSettings[key];
     if (val === undefined || val === null) return true;
@@ -90,7 +123,7 @@
     const s = siteContent.settings;
     if (lang === "ru") return s[key];
     // Preserve custom texts manually changed in Admin «Профи» mode
-    if (!isDefaultSystemSetting(key, s[key])) return s[key];
+    if (!isDefaultSystemSetting(key, s[key])) return trAuto(s[key]);
     const d = dict();
     return d[key] !== undefined ? d[key] : s[key];
   }
@@ -522,7 +555,7 @@
             ? s.advantages
             : d.advantages
           : hasCustomAdv
-          ? s.advantages
+          ? s.advantages.map((item) => trAuto(item))
           : d.advantages;
       whyList.innerHTML = items
         .map(
@@ -684,6 +717,8 @@
         const nightsText = tour.nights ? d.nightsShort(tour.nights) : "";
         const datePart = tour.dateFrom ? `${tour.dateFrom} • ` : "";
         const countryDisp = trCountry(tour.country);
+        const resortDisp = tour.resort ? trTerm(tour.resort) : "";
+        const hotelDisp = tour.hotelName || trAuto(tour.title) || "";
         return `
           <button
             type="button"
@@ -692,17 +727,17 @@
             data-hot-tour-id="${escapeHtml(tour.id)}"
           >
             <div class="hot-media">
-              <img src="${escapeHtml(tour.image || "assets/cat-beach.jpg")}" alt="${escapeHtml(tour.title || countryDisp)}" loading="lazy" />
+              <img src="${escapeHtml(tour.image || "assets/cat-beach.jpg")}" alt="${escapeHtml(hotelDisp || countryDisp)}" loading="lazy" />
               <div class="hot-badges">
-                <span class="glass-badge">${escapeHtml(tour.departureCity || "Шымкент (CIT)")}</span>
-                <span class="glass-badge ${badgeTone}">${escapeHtml(tour.flightType || "Прямой")}</span>
+                <span class="glass-badge">${escapeHtml(trTerm(tour.departureCity || "Шымкент (CIT)"))}</span>
+                <span class="glass-badge ${badgeTone}">${escapeHtml(trTerm(tour.flightType || "Прямой"))}</span>
               </div>
               <span class="hot-season-tag">${escapeHtml(datePart)}${escapeHtml(nightsText)}</span>
             </div>
             <div class="hot-body">
-              ${tour.promoBadge ? `<span class="hot-promo-chip">${escapeHtml(tour.promoBadge)}</span>` : ""}
-              <h3 class="hot-title">${escapeHtml(countryDisp)}${tour.resort ? ` • ${escapeHtml(tour.resort)}` : ""}</h3>
-              <div class="hot-resort">${escapeHtml(tour.hotelName || tour.title || "")} ${escapeHtml(tour.hotelStars || "")} • ${escapeHtml(tour.meal || "")}</div>
+              ${tour.promoBadge ? `<span class="hot-promo-chip">${escapeHtml(trAuto(tour.promoBadge))}</span>` : ""}
+              <h3 class="hot-title">${escapeHtml(countryDisp)}${resortDisp ? ` • ${escapeHtml(resortDisp)}` : ""}</h3>
+              <div class="hot-resort">${escapeHtml(hotelDisp)} ${escapeHtml(tour.hotelStars || "")} • ${escapeHtml(tour.meal || "")}</div>
               <div class="hot-footer">
                 <div>
                   <div class="hot-price">${escapeHtml(d.priceFrom(formatPrice(tour.price, tour.currency)))}</div>
@@ -773,7 +808,7 @@
             >
               <div>
                 <div class="country-tile-name">${escapeHtml(displayLabel)}</div>
-                <div class="country-tile-meta">${escapeHtml(dest.tag)}</div>
+                <div class="country-tile-meta">${escapeHtml(trTerm(dest.tag))}</div>
               </div>
               <svg class="country-tile-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M9 18l6-6-6-6"></path>
@@ -1097,11 +1132,11 @@
                   <img class="matched-thumb" src="${escapeHtml(tour.image || "assets/cat-beach.jpg")}" alt="${escapeHtml(tour.hotelName || tour.country)}" />
                   <div class="matched-info">
                     <div class="matched-top-row">
-                      ${tour.promoBadge ? `<span class="hot-promo-chip">${escapeHtml(tour.promoBadge)}</span>` : ""}
-                      <span class="matched-meta">${escapeHtml(tour.flightType || "")} • ${escapeHtml(tour.departureCity || "")}</span>
+                      ${tour.promoBadge ? `<span class="hot-promo-chip">${escapeHtml(trAuto(tour.promoBadge))}</span>` : ""}
+                      <span class="matched-meta">${escapeHtml(trTerm(tour.flightType || ""))} • ${escapeHtml(trTerm(tour.departureCity || ""))}</span>
                     </div>
-                    <div class="matched-hotel">${escapeHtml(tour.hotelName || tour.title)} ${escapeHtml(tour.hotelStars || "")}</div>
-                    <div class="matched-meta">${escapeHtml(tour.resort || trCountry(tour.country))} • ${escapeHtml(tour.dateFrom || "")} • ${escapeHtml(d.nightsShort(tour.nights || 7))} • ${escapeHtml(tour.meal || "")}</div>
+                    <div class="matched-hotel">${escapeHtml(tour.hotelName || trAuto(tour.title))} ${escapeHtml(tour.hotelStars || "")}</div>
+                    <div class="matched-meta">${escapeHtml(tour.resort ? trTerm(tour.resort) : trCountry(tour.country))} • ${escapeHtml(tour.dateFrom || "")} • ${escapeHtml(d.nightsShort(tour.nights || 7))} • ${escapeHtml(tour.meal || "")}</div>
                     <div class="matched-bottom">
                       <span class="matched-price">${escapeHtml(d.priceFrom(formatPrice(tour.price, tour.currency)))} <span style="font-size: 12px; font-weight: 500; color: var(--text-secondary);">• ${escapeHtml(d.pricePerLabel(tour.pricePer))}</span></span>
                       <a
@@ -1262,19 +1297,19 @@
       if (isConfirmed(1) && t.country) {
         chips.push({
           step: 1,
-          label: `${trCountry(t.country)}${t.resort && t.resort !== "Любой курорт" ? ` • ${t.resort}` : ""}`
+          label: `${trCountry(t.country)}${t.resort && t.resort !== "Любой курорт" ? ` • ${trTerm(t.resort)}` : ""}`
         });
       }
       if (isConfirmed(2)) {
         const cityObj = findCity(t.city);
-        chips.push({ step: 2, label: `${cityObj ? cityObj.shortName : t.city} • ${t.flightType}` });
+        chips.push({ step: 2, label: `${cityObj ? trTerm(cityObj.shortName) : t.city} • ${trTerm(t.flightType)}` });
       }
       if (isConfirmed(3)) {
         const dateStr = t.dateIso ? formatRuDate(t.dateIso) : t.dateQuick || d.quickDates[2];
-        chips.push({ step: 3, label: `${dateStr} • ${t.nights}` });
+        chips.push({ step: 3, label: `${dateStr} • ${trTerm(t.nights)}` });
       }
       if (isConfirmed(4)) {
-        chips.push({ step: 4, label: `${t.adults} + ${t.children} • ${t.stars}` });
+        chips.push({ step: 4, label: `${t.adults} + ${t.children} • ${trTerm(t.stars)}` });
       }
       if (t.installment) chips.push({ step: 5, label: d.installmentsTitle });
     } else if (s === "flights") {
@@ -1286,11 +1321,11 @@
           : f.dateQuick || d.quickDates[2];
         chips.push({ step: 2, label: dt });
       }
-      if (isConfirmed(3)) chips.push({ step: 3, label: `${f.adults}${f.children ? ` + ${f.children}` : ""} • ${f.cabin}` });
+      if (isConfirmed(3)) chips.push({ step: 3, label: `${f.adults}${f.children ? ` + ${f.children}` : ""} • ${trTerm(f.cabin)}` });
     } else if (s === "visas") {
       const v = wizardState.visas;
-      if (isConfirmed(1) && v.country.trim()) chips.push({ step: 1, label: `${v.country} • ${v.purpose}` });
-      if (isConfirmed(2)) chips.push({ step: 2, label: `${v.applicants} • ${v.approxDates}` });
+      if (isConfirmed(1) && v.country.trim()) chips.push({ step: 1, label: `${trTerm(v.country)} • ${trTerm(v.purpose)}` });
+      if (isConfirmed(2)) chips.push({ step: 2, label: `${v.applicants} • ${trTerm(v.approxDates)}` });
     } else if (s === "insurance") {
       const ins = wizardState.insurance;
       if (isConfirmed(1) && ins.country.trim()) {
@@ -1299,7 +1334,7 @@
           : ins.dateQuick
           ? ` • ${ins.dateQuick}`
           : "";
-        chips.push({ step: 1, label: `${trCountry(ins.country)}${period}` });
+        chips.push({ step: 1, label: `${trTerm(ins.country)}${period}` });
       }
       if (isConfirmed(2)) chips.push({ step: 2, label: `${ins.insuredCount}${ins.activeRest ? ` • ${d.activeRestTitle}` : ""}` });
     }
@@ -1526,7 +1561,7 @@
             <div class="active-country-bar">
               <div class="active-country-info">
                 <span>${escapeHtml(getActiveLang() === "ru" ? dest.label : countryDisp)}</span>
-                <span style="font-size: 12px; font-weight: 500; color: var(--text-tertiary);">${escapeHtml(dest.tag)}</span>
+                <span style="font-size: 12px; font-weight: 500; color: var(--text-tertiary);">${escapeHtml(trTerm(dest.tag))}</span>
               </div>
               <button type="button" class="active-country-change tactile" id="btn-change-country">${escapeHtml(countryDisp)} • ${escapeHtml(d.changeBtn)}</button>
             </div>
@@ -1536,7 +1571,7 @@
               <div class="choice-grid">
                 ${resorts
                   .map((r) => {
-                    const disp = r === "Любой курорт" ? d.anyResort : r;
+                    const disp = r === "Любой курорт" ? d.anyResort : trTerm(r);
                     return `<button type="button" class="choice-pill ${t.resort === r ? "is-selected" : ""}" data-tour-resort="${escapeHtml(r)}">${escapeHtml(disp)}</button>`;
                   })
                   .join("")}
@@ -1554,7 +1589,7 @@
             <span class="group-label">${escapeHtml(d.depCityLabel)}</span>
             <div class="ios-segmented">
               ${catalog.departureCities
-                .map((c) => `<button type="button" class="ios-seg-btn ${t.city === c.id ? "is-active" : ""}" data-tour-city="${c.id}">${escapeHtml(c.name)}</button>`)
+                .map((c) => `<button type="button" class="ios-seg-btn ${t.city === c.id ? "is-active" : ""}" data-tour-city="${c.id}">${escapeHtml(trTerm(c.name))}</button>`)
                 .join("")}
             </div>
           </div>
@@ -1562,7 +1597,7 @@
             <span class="group-label">${escapeHtml(d.flightTypeLabel)}</span>
             <div class="choice-grid">
               ${catalog.flightTypes
-                .map((f) => `<button type="button" class="choice-pill ${t.flightType === f.label ? "is-selected" : ""}" data-tour-flight="${escapeHtml(f.label)}">${escapeHtml(f.label)}</button>`)
+                .map((f) => `<button type="button" class="choice-pill ${t.flightType === f.label ? "is-selected" : ""}" data-tour-flight="${escapeHtml(f.label)}">${escapeHtml(trTerm(f.label))}</button>`)
                 .join("")}
             </div>
           </div>
@@ -1570,7 +1605,7 @@
             <span class="group-label">${escapeHtml(d.operatorLabel)}</span>
             <div class="choice-grid">
               ${operators
-                .map((op) => `<button type="button" class="choice-pill ${t.operator === op ? "is-selected" : ""}" data-tour-op="${escapeHtml(op)}">${escapeHtml(op)}</button>`)
+                .map((op) => `<button type="button" class="choice-pill ${t.operator === op ? "is-selected" : ""}" data-tour-op="${escapeHtml(op)}">${escapeHtml(trTerm(op))}</button>`)
                 .join("")}
             </div>
           </div>
@@ -1586,7 +1621,7 @@
             <span class="group-label">${escapeHtml(d.nightsLabel)}</span>
             <div class="choice-grid">
               ${nightsOptions
-                .map((n) => `<button type="button" class="choice-pill ${t.nights === n ? "is-selected" : ""}" data-tour-nights="${escapeHtml(n)}">${escapeHtml(n)}</button>`)
+                .map((n) => `<button type="button" class="choice-pill ${t.nights === n ? "is-selected" : ""}" data-tour-nights="${escapeHtml(n)}">${escapeHtml(trTerm(n))}</button>`)
                 .join("")}
             </div>
           </div>
@@ -1634,14 +1669,14 @@
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.starsLabel)}</span>
             <div class="choice-grid">
-              ${starOptions.map((st) => `<button type="button" class="choice-pill ${t.stars === st ? "is-selected" : ""}" data-tour-stars="${escapeHtml(st)}">${escapeHtml(st)}</button>`).join("")}
+              ${starOptions.map((st) => `<button type="button" class="choice-pill ${t.stars === st ? "is-selected" : ""}" data-tour-stars="${escapeHtml(st)}">${escapeHtml(trTerm(st))}</button>`).join("")}
             </div>
           </div>
 
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.mealLabel)}</span>
             <div class="choice-grid">
-              ${mealOptions.map((m) => `<button type="button" class="choice-pill ${t.meal === m ? "is-selected" : ""}" data-tour-meal="${escapeHtml(m)}">${escapeHtml(m)}</button>`).join("")}
+              ${mealOptions.map((m) => `<button type="button" class="choice-pill ${t.meal === m ? "is-selected" : ""}" data-tour-meal="${escapeHtml(m)}">${escapeHtml(trTerm(m))}</button>`).join("")}
             </div>
           </div>
         `;
@@ -1653,7 +1688,7 @@
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.budgetLabel)}</span>
             <div class="choice-grid">
-              ${budgets.map((b) => `<button type="button" class="choice-pill ${t.budget === b && !t.customBudget ? "is-selected" : ""}" data-tour-budget="${escapeHtml(b)}">${escapeHtml(b)}</button>`).join("")}
+              ${budgets.map((b) => `<button type="button" class="choice-pill ${t.budget === b && !t.customBudget ? "is-selected" : ""}" data-tour-budget="${escapeHtml(b)}">${escapeHtml(trTerm(b))}</button>`).join("")}
             </div>
             <input type="text" id="wiz-custom-budget" class="apple-input" placeholder="${escapeHtml(d.customBudgetPh)}" value="${escapeHtml(t.customBudget)}" />
           </div>
@@ -1694,7 +1729,7 @@
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.popularCitiesLabel)}</span>
             <div class="choice-grid">
-              ${popularTo.map((city) => `<button type="button" class="choice-pill ${f.to === city ? "is-selected" : ""}" data-flight-to-chip="${escapeHtml(city)}">${escapeHtml(city)}</button>`).join("")}
+              ${popularTo.map((city) => `<button type="button" class="choice-pill ${f.to === city ? "is-selected" : ""}" data-flight-to-chip="${escapeHtml(city)}">${escapeHtml(trTerm(city))}</button>`).join("")}
             </div>
           </div>
         `;
@@ -1744,7 +1779,7 @@
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.cabinLabel)}</span>
             <div class="ios-segmented">
-              ${cabins.map((c) => `<button type="button" class="ios-seg-btn ${f.cabin === c ? "is-active" : ""}" data-flight-cabin="${c}">${c}</button>`).join("")}
+              ${cabins.map((c) => `<button type="button" class="ios-seg-btn ${f.cabin === c ? "is-active" : ""}" data-flight-cabin="${c}">${escapeHtml(trTerm(c))}</button>`).join("")}
             </div>
           </div>
         `;
@@ -1761,14 +1796,14 @@
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.popularDirsLabel)}</span>
             <div class="choice-grid">
-              ${visaCountries.map((c) => `<button type="button" class="choice-pill ${v.country === c ? "is-selected" : ""}" data-visa-country="${escapeHtml(c)}">${escapeHtml(c)}</button>`).join("")}
+              ${visaCountries.map((c) => `<button type="button" class="choice-pill ${v.country === c ? "is-selected" : ""}" data-visa-country="${escapeHtml(c)}">${escapeHtml(trTerm(c))}</button>`).join("")}
             </div>
             <input type="text" id="wiz-visa-country" class="apple-input" value="${escapeHtml(v.country)}" placeholder="${escapeHtml(d.otherCountryPh)}" />
           </div>
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.visaPurposeLabel)}</span>
             <div class="ios-segmented">
-              ${purposes.map((p) => `<button type="button" class="ios-seg-btn ${v.purpose === p ? "is-active" : ""}" data-visa-purpose="${p}">${p}</button>`).join("")}
+              ${purposes.map((p) => `<button type="button" class="ios-seg-btn ${v.purpose === p ? "is-active" : ""}" data-visa-purpose="${p}">${escapeHtml(trTerm(p))}</button>`).join("")}
             </div>
           </div>
         `;
@@ -1779,7 +1814,7 @@
           <div class="group-block">
             <span class="group-label">${escapeHtml(d.approxDatesLabel)}</span>
             <div class="choice-grid">
-              ${datePresets.map((dp) => `<button type="button" class="choice-pill ${v.approxDates === dp ? "is-selected" : ""}" data-visa-dates="${escapeHtml(dp)}">${escapeHtml(dp)}</button>`).join("")}
+              ${datePresets.map((dp) => `<button type="button" class="choice-pill ${v.approxDates === dp ? "is-selected" : ""}" data-visa-dates="${escapeHtml(dp)}">${escapeHtml(trTerm(dp))}</button>`).join("")}
             </div>
             <input type="text" id="wiz-visa-dates" class="apple-input" value="${escapeHtml(v.approxDates)}" placeholder="2027" />
           </div>
@@ -1810,7 +1845,7 @@
           <h2 class="step-question">${escapeHtml(d.insStep1Q)}</h2>
           <div class="group-block">
             <div class="choice-grid">
-              ${insCountries.map((c) => `<button type="button" class="choice-pill ${ins.country === c ? "is-selected" : ""}" data-ins-country="${escapeHtml(c)}">${escapeHtml(trCountry(c))}</button>`).join("")}
+              ${insCountries.map((c) => `<button type="button" class="choice-pill ${ins.country === c ? "is-selected" : ""}" data-ins-country="${escapeHtml(c)}">${escapeHtml(trTerm(c))}</button>`).join("")}
             </div>
             <input type="text" id="wiz-ins-country" class="apple-input" value="${escapeHtml(ins.country)}" placeholder="${escapeHtml(d.insCountryPh)}" />
           </div>

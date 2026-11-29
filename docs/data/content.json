@@ -10,6 +10,7 @@
     "defaultTheme": "system",
     "accentPreset": "lara",
     "showLanguageSwitcher": true,
+    "autoTranslate": true,
     "promoBanner": "Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК",
     "tagline": "Отдых, который собирается за минуту",
     "subtitle": "Выберите услугу или страну — пошаговый мастер соберёт заявку для Лауры с точными параметрами и рассрочкой.",

@@ -81,6 +81,7 @@
     defaultTheme: "system",
     accentPreset: "lara",
     showLanguageSwitcher: true,
+    autoTranslate: true,
 
     promoBanner: "Шымкент (CIT) и Алматы (ALA) • Все туроператоры РК",
     tagline: "Отдых, который собирается за минуту",
@@ -168,6 +169,7 @@
     else base.hotToursLimit = Number(base.hotToursLimit);
     base.heroDimming = Math.min(75, Math.max(0, Number(base.heroDimming ?? 30)));
     base.showLanguageSwitcher = base.showLanguageSwitcher !== false;
+    base.autoTranslate = base.autoTranslate !== false;
     return base;
   }
 
@@ -714,6 +716,427 @@
 
   window.LARA_I18N = LARA_I18N;
 
+  /* ------------------------------------------------------------------------
+     Pre-Translated Terms Dictionary (Resorts, Tags, Flights, Badges, Options)
+     Always used first for KZ / UZ — zero network requests for standard UI.
+     ------------------------------------------------------------------------ */
+
+  const LARA_TERMS = {
+    kz: {
+      // Resorts (all destinations)
+      "Любой курорт": "Кез келген курорт",
+      "Анталья": "Анталия",
+      "Кемер": "Кемер",
+      "Белек": "Белек",
+      "Бодрум": "Бодрум",
+      "Аланья": "Аланья",
+      "Шарм-эль-Шейх": "Шарм-эш-Шейх",
+      "Хургада": "Хургада",
+      "Дубай": "Дубай",
+      "Абу-Даби": "Абу-Даби",
+      "Шарджа": "Шарджа",
+      "Рас-эль-Хайма": "Рас-әл-Хайма",
+      "Пхукет": "Пхукет",
+      "Паттайя": "Паттайя",
+      "Фукуок": "Фукуок",
+      "Нячанг": "Нячанг",
+      "Хайнань": "Хайнань",
+      "Санья": "Санья",
+      "Мале / атоллы": "Мале / атолдар",
+      "Батуми": "Батуми",
+      "Тбилиси": "Тбилиси",
+      "Гоа": "Гоа",
+      "Бентота": "Бентота",
+      "Унаватуна": "Унаватуна",
+      "Хиккадува": "Хиккадува",
+      "Баку": "Баку",
+      "Доха": "Доха",
+      "Бали": "Бали",
+      "Куала-Лумпур": "Куала-Лумпур",
+      "Лангкави": "Лангкави",
+      "Сингапур": "Сингапур",
+      "Европа / индивидуальный подбор": "Еуропа / жеке іріктеу",
+      // Destination tags
+      "Лето 2027": "Жаз 2027",
+      "Зима 2026–2027": "Қыс 2026–2027",
+      "Круглый год": "Жыл бойы",
+      "Зима и круглый год": "Қыс және жыл бойы",
+      "Море и горы": "Теңіз және таулар",
+      "Чартер": "Чартер",
+      "Прямой": "Тікелей",
+      "Стыковка": "Ауыстырып отыру",
+      "Комби": "Комби",
+      "Сити-тур": "Сити-тур",
+      "Залив": "Шығанақ",
+      "Индивидуальный подбор": "Жеке іріктеу",
+      // Departure cities & flight types
+      "Шымкент (CIT)": "Шымкент (CIT)",
+      "Алматы (ALA)": "Алматы (ALA)",
+      "Шымкент": "Шымкент",
+      "Алматы": "Алматы",
+      "Любой": "Кез келген",
+      "Прямой чартер": "Тікелей чартер",
+      "Прямой регулярный": "Тікелей тұрақты рейс",
+      "Стыковочный перелёт": "Ауыстырып отыратын рейс",
+      "Другие туроператоры РК": "ҚР басқа туроператорлары",
+      // Promo badges
+      "Хит": "Хит",
+      "Акция": "Акция",
+      "Горящий": "Қызу",
+      "Рассрочка 0%": "Бөліп төлеу 0%",
+      // Hotel, meal, nights & budget options
+      "Не важно": "Маңызды емес",
+      "Любое": "Кез келген",
+      "RO (без питания)": "RO (тамақсыз)",
+      "BB (завтраки)": "BB (таңғы ас)",
+      "HB (завтрак+ужин)": "HB (таңғы + кешкі ас)",
+      "FB (полный пансион)": "FB (толық пансион)",
+      "AI (всё включено)": "AI (бәрі қосылған)",
+      "UAI (ультра всё включено)": "UAI (ультра бәрі қосылған)",
+      "До 500 000 ₸": "500 000 ₸ дейін",
+      "500–900 тыс. ₸": "500–900 мың ₸",
+      "900 тыс.–1.5 млн ₸": "900 мың–1.5 млн ₸",
+      "1.5 млн+ ₸": "1.5 млн+ ₸",
+      "Уточним в чате": "Чатта нақтылаймыз",
+      // Flights
+      "Эконом": "Эконом",
+      "Комфорт": "Комфорт",
+      "Бизнес": "Бизнес",
+      "Стамбул": "Стамбул",
+      "Астана": "Астана",
+      // Visas & insurance
+      "Шенген (Европа)": "Шенген (Еуропа)",
+      "США": "АҚШ",
+      "Великобритания": "Ұлыбритания",
+      "Канада": "Канада",
+      "Япония": "Жапония",
+      "Китай": "Қытай",
+      "Индия": "Үндістан",
+      "Туризм": "Туризм",
+      "Гостевая": "Қонақтық",
+      "В ближайшие 1–2 месяца": "Жақын 1–2 айда",
+      "Через 3–6 месяцев": "3–6 айдан кейін",
+      "Срочная подача": "Шұғыл тапсыру",
+      "Пока уточняем": "Әзірге нақтылаудамыз",
+      "Шенген / Европа": "Шенген / Еуропа",
+      "Весь мир": "Бүкіл әлем"
+    },
+    uz: {
+      "Любой курорт": "Istalgan kurort",
+      "Анталья": "Antaliya",
+      "Кемер": "Kemer",
+      "Белек": "Belek",
+      "Бодрум": "Bodrum",
+      "Аланья": "Alanya",
+      "Шарм-эль-Шейх": "Sharm-ash-Shayx",
+      "Хургада": "Hurgada",
+      "Дубай": "Dubay",
+      "Абу-Даби": "Abu-Dabi",
+      "Шарджа": "Shorja",
+      "Рас-эль-Хайма": "Ras-al-Xayma",
+      "Пхукет": "Phuket",
+      "Паттайя": "Pattayya",
+      "Фукуок": "Fukuok",
+      "Нячанг": "Nyachang",
+      "Хайнань": "Xaynan",
+      "Санья": "Sanya",
+      "Мале / атоллы": "Male / atollar",
+      "Батуми": "Batumi",
+      "Тбилиси": "Tbilisi",
+      "Гоа": "Goa",
+      "Бентота": "Bentota",
+      "Унаватуна": "Unavatuna",
+      "Хиккадува": "Xikkaduva",
+      "Баку": "Boku",
+      "Доха": "Doha",
+      "Бали": "Bali",
+      "Куала-Лумпур": "Kuala-Lumpur",
+      "Лангкави": "Langkavi",
+      "Сингапур": "Singapur",
+      "Европа / индивидуальный подбор": "Yevropa / individual tanlov",
+      "Лето 2027": "Yoz 2027",
+      "Зима 2026–2027": "Qish 2026–2027",
+      "Круглый год": "Yil boʻyi",
+      "Зима и круглый год": "Qish va yil boʻyi",
+      "Море и горы": "Dengiz va togʻlar",
+      "Чартер": "Charter",
+      "Прямой": "Toʻgʻridan-toʻgʻri",
+      "Стыковка": "Ulanish",
+      "Комби": "Kombi",
+      "Сити-тур": "Siti-tur",
+      "Залив": "Qoʻltiq",
+      "Индивидуальный подбор": "Individual tanlov",
+      "Шымкент (CIT)": "Chimkent (CIT)",
+      "Алматы (ALA)": "Olmaota (ALA)",
+      "Шымкент": "Chimkent",
+      "Алматы": "Olmaota",
+      "Любой": "Istalgan",
+      "Прямой чартер": "Toʻgʻridan-toʻgʻri charter",
+      "Прямой регулярный": "Toʻgʻridan-toʻgʻri muntazam reys",
+      "Стыковочный перелёт": "Ulanishli parvoz",
+      "Другие туроператоры РК": "QR boshqa turoperatorlari",
+      "Хит": "Xit",
+      "Акция": "Aksiya",
+      "Горящий": "Qaynoq",
+      "Рассрочка 0%": "Muddatli toʻlov 0%",
+      "Не важно": "Muhim emas",
+      "Любое": "Istalgan",
+      "RO (без питания)": "RO (ovqatsiz)",
+      "BB (завтраки)": "BB (nonushta)",
+      "HB (завтрак+ужин)": "HB (nonushta + kechki ovqat)",
+      "FB (полный пансион)": "FB (toʻliq pansion)",
+      "AI (всё включено)": "AI (hammasi kiritilgan)",
+      "UAI (ультра всё включено)": "UAI (ultra hammasi kiritilgan)",
+      "До 500 000 ₸": "500 000 ₸ gacha",
+      "500–900 тыс. ₸": "500–900 ming ₸",
+      "900 тыс.–1.5 млн ₸": "900 ming–1.5 mln ₸",
+      "1.5 млн+ ₸": "1.5 mln+ ₸",
+      "Уточним в чате": "Chatda aniqlaymiz",
+      "Эконом": "Ekonom",
+      "Комфорт": "Komfort",
+      "Бизнес": "Biznes",
+      "Стамбул": "Istanbul",
+      "Астана": "Astana",
+      "Шенген (Европа)": "Shengen (Yevropa)",
+      "США": "AQSH",
+      "Великобритания": "Buyuk Britaniya",
+      "Канада": "Kanada",
+      "Япония": "Yaponiya",
+      "Китай": "Xitoy",
+      "Индия": "Hindiston",
+      "Туризм": "Turizm",
+      "Гостевая": "Mehmon",
+      "В ближайшие 1–2 месяца": "Yaqin 1–2 oy ichida",
+      "Через 3–6 месяцев": "3–6 oydan keyin",
+      "Срочная подача": "Shoshilinch topshirish",
+      "Пока уточняем": "Hozircha aniqlanmoqda",
+      "Шенген / Европа": "Shengen / Yevropa",
+      "Весь мир": "Butun dunyo"
+    }
+  };
+
+  const NIGHTS_WORD = { kz: "түн", uz: "kecha" };
+
+  // Synchronous dictionary lookup: exact term → country map → "N ночей" → " • " parts.
+  // Returns null when the dictionary has no entry (identity entries like "Акция" still count as found).
+  function lookupTerm(lang, ruText) {
+    if (ruText === undefined || ruText === null || lang === "ru") return null;
+    const src = String(ruText).trim();
+    if (!src) return null;
+    const terms = LARA_TERMS[lang];
+    if (!terms) return null;
+    if (Object.prototype.hasOwnProperty.call(terms, src)) return terms[src];
+    const dictCountries = LARA_I18N[lang] && LARA_I18N[lang].countries;
+    if (dictCountries && dictCountries[src]) return dictCountries[src];
+    const nights = src.match(/^(\d[\d–+-]*)\s+ноч(?:ей|и|ь)$/);
+    if (nights) return `${nights[1]} ${NIGHTS_WORD[lang]}`;
+    if (src.includes(" • ")) {
+      const parts = src.split(" • ").map((part) => lookupTerm(lang, part));
+      if (parts.some((p) => p !== null)) {
+        return src.split(" • ").map((part, i) => (parts[i] !== null ? parts[i] : part)).join(" • ");
+      }
+    }
+    return null;
+  }
+
+  function translateTerm(lang, ruText) {
+    const hit = lookupTerm(lang, ruText);
+    return hit !== null ? hit : ruText;
+  }
+
+  /* ------------------------------------------------------------------------
+     Safe RU → KZ / UZ Auto-Translator for Custom Cabinet Texts
+     - localStorage cache keyed by language + source string
+     - Protects prices, currencies, IATA codes, Latin brand / hotel names
+     - Strict UTF-8 decoding, rejects U+FFFD / empty / mangled placeholders
+     - Any error or timeout → original Russian text is kept
+     ------------------------------------------------------------------------ */
+
+  const TR_CACHE_PREFIX = "lara_tr_v1|";
+  const TR_API_LANG = { kz: "kk", uz: "uz" };
+  const TR_TIMEOUT_MS = 4500;
+  const TR_MAX_CHUNK = 420;
+  const TR_MAX_PARALLEL = 2;
+  const CYRILLIC_RE = /[А-Яа-яЁё]/;
+  // Numbers with currency/units, stars, currency symbols, Latin words (brands, hotels, CIT/ALA, AI/UAI)
+  const PROTECT_RE =
+    /\d[\d\s.,–-]*\s?(?:₸|\$|€|тг\.?|тенге|млн|тыс\.?|%|\*)?(?:\s?DeLuxe)?|[₸$€]|[A-Za-z][A-Za-z0-9&'’.\-]*(?:\s+[A-Z0-9][A-Za-z0-9&'’.\-]*)*/g;
+
+  function protectTokens(text) {
+    const tokens = [];
+    const masked = text.replace(PROTECT_RE, (m) => {
+      const lead = m.match(/^\s*/)[0];
+      const trail = m.match(/\s*$/)[0];
+      const core = m.trim();
+      if (!core) return m;
+      tokens.push(core);
+      return `${lead}⟦${tokens.length - 1}⟧${trail}`;
+    });
+    return { masked, tokens };
+  }
+
+  function restoreTokens(text, tokens) {
+    let out = text;
+    for (let i = 0; i < tokens.length; i += 1) {
+      const re = new RegExp(`⟦\\s*${i}\\s*⟧`, "g");
+      const hits = out.match(re);
+      if (!hits || hits.length !== 1) return null;
+      out = out.replace(re, tokens[i]);
+    }
+    if (/[⟦⟧]/.test(out)) return null;
+    return out;
+  }
+
+  function decodeBasicEntities(str) {
+    return String(str)
+      .replace(/&#39;|&#x27;/g, "'")
+      .replace(/&quot;/g, '"')
+      .replace(/&lt;/g, "<")
+      .replace(/&gt;/g, ">")
+      .replace(/&amp;/g, "&");
+  }
+
+  function isSafeTranslation(src, out) {
+    if (typeof out !== "string") return false;
+    const trimmed = out.trim();
+    if (!trimmed) return false;
+    if (trimmed.includes("\uFFFD")) return false;
+    if (/MYMEMORY|QUERY LENGTH|INVALID|PLEASE SELECT/i.test(trimmed)) return false;
+    if (/<[a-z/][^>]*>/i.test(trimmed)) return false;
+    const ratio = trimmed.length / Math.max(1, src.length);
+    return ratio > 0.3 && ratio < 3.2;
+  }
+
+  function splitChunks(text) {
+    if (text.length <= TR_MAX_CHUNK) return [text];
+    const sentences = (text.match(/[^.!?…]+[.!?…]*\s*/g) || [text]).map((s) => s.trim()).filter(Boolean);
+    const chunks = [];
+    let cur = "";
+    sentences.forEach((s) => {
+      if ((cur + " " + s).trim().length > TR_MAX_CHUNK && cur) {
+        chunks.push(cur.trim());
+        cur = s;
+      } else {
+        cur = `${cur} ${s}`;
+      }
+    });
+    if (cur.trim()) chunks.push(cur.trim());
+    return chunks.every((c) => c.length <= TR_MAX_CHUNK) ? chunks : null;
+  }
+
+  async function fetchChunkTranslation(chunk, apiLang) {
+    const { masked, tokens } = protectTokens(chunk);
+    if (!CYRILLIC_RE.test(masked)) return chunk;
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), TR_TIMEOUT_MS) : null;
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(masked)}&langpair=ru|${apiLang}`;
+      const res = await fetch(url, { signal: controller ? controller.signal : undefined, cache: "force-cache" });
+      if (!res.ok) return null;
+      const buf = await res.arrayBuffer();
+      // Strict UTF-8: throws on malformed byte sequences ("кракозябры")
+      const rawText = new TextDecoder("utf-8", { fatal: true }).decode(buf);
+      const json = JSON.parse(rawText);
+      if (!json || Number(json.responseStatus) !== 200 || !json.responseData) return null;
+      const translated = decodeBasicEntities(json.responseData.translatedText || "");
+      if (!isSafeTranslation(masked, translated)) return null;
+      const restored = restoreTokens(translated, tokens);
+      if (!restored || !isSafeTranslation(chunk, restored)) return null;
+      return restored;
+    } catch (err) {
+      return null;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  function createAutoTranslator({ onUpdate } = {}) {
+    const memory = new Map();
+    const pending = new Set();
+    const failed = new Set();
+    const queue = [];
+    let active = 0;
+
+    const cacheKey = (lang, src) => `${TR_CACHE_PREFIX}${lang}|${src}`;
+
+    function readCache(lang, src) {
+      const key = cacheKey(lang, src);
+      if (memory.has(key)) return memory.get(key);
+      try {
+        const val = window.localStorage.getItem(key);
+        if (val && isSafeTranslation(src, val)) {
+          memory.set(key, val);
+          return val;
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    function writeCache(lang, src, val) {
+      const key = cacheKey(lang, src);
+      memory.set(key, val);
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (e) {}
+    }
+
+    function pump() {
+      while (active < TR_MAX_PARALLEL && queue.length) {
+        const { lang, src } = queue.shift();
+        active += 1;
+        runJob(lang, src).finally(() => {
+          active -= 1;
+          pump();
+        });
+      }
+    }
+
+    async function runJob(lang, src) {
+      const key = cacheKey(lang, src);
+      const chunks = splitChunks(src);
+      let result = null;
+      if (chunks) {
+        const parts = [];
+        for (const chunk of chunks) {
+          const part = await fetchChunkTranslation(chunk, TR_API_LANG[lang]);
+          if (part === null) {
+            parts.length = 0;
+            break;
+          }
+          parts.push(part);
+        }
+        if (parts.length === chunks.length) result = parts.join(" ");
+      }
+      pending.delete(key);
+      if (result && isSafeTranslation(src, result)) {
+        writeCache(lang, src, result);
+        if (typeof onUpdate === "function") onUpdate(lang, src, result);
+      } else {
+        failed.add(key);
+      }
+    }
+
+    // Synchronous: returns cached translation or original text and schedules a background request
+    function translate(lang, text) {
+      if (lang === "ru" || !TR_API_LANG[lang] || text === undefined || text === null) return text;
+      const src = String(text).trim();
+      if (!src || !CYRILLIC_RE.test(src)) return text;
+      const cached = readCache(lang, src);
+      if (cached) return cached;
+      const key = cacheKey(lang, src);
+      if (!pending.has(key) && !failed.has(key) && typeof fetch === "function") {
+        pending.add(key);
+        queue.push({ lang, src });
+        pump();
+      }
+      return text;
+    }
+
+    return { translate, readCache };
+  }
+
+  window.LARA_TERMS = LARA_TERMS;
+
   window.LARA_CATALOG = {
     defaultSettings: DEFAULT_SETTINGS,
     cloneDefaults,
@@ -981,6 +1404,9 @@
     isoToRuDate,
     ruDateToIso,
     isTourExpired,
+    translateTerm,
+    lookupTerm,
+    createAutoTranslator,
     formatPrice,
     showToast,
     syncSegmentedIndicators,
