@@ -83,6 +83,7 @@
       "nights": 7,
       "price": 385000,
       "currency": "₸",
+      "pricePer": "1",
       "promoBadge": "Хит",
       "description": "Первая береговая линия, аквапарк, детская анимация и прямой чартер из Шымкента.",
       "image": "assets/cat-family.jpg"
@@ -105,6 +106,7 @@
       "nights": 7,
       "price": 340000,
       "currency": "₸",
+      "pricePer": "1",
       "promoBadge": "Горящий",
       "description": "Тёплая бухта с пологим заходом, подогреваемые бассейны и концепция Всё включено.",
       "image": "assets/cat-beach.jpg"
@@ -127,6 +129,7 @@
       "nights": 6,
       "price": 315000,
       "currency": "₸",
+      "pricePer": "1",
       "promoBadge": "Рассрочка 0%",
       "description": "Пешая доступность до пляжа JBR, удобный прямой рейс из Шымкента и трансфер.",
       "image": "assets/cat-city.jpg"
@@ -149,6 +152,7 @@
       "nights": 9,
       "price": 460000,
       "currency": "₸",
+      "pricePer": "1",
       "promoBadge": "Акция",
       "description": "Белоснежный пляж, рядом сафари-парк и VinWonders, прямой чартер из Алматы.",
       "image": "assets/cat-tropical.jpg"
@@ -171,6 +175,7 @@
       "nights": 9,
       "price": 445000,
       "currency": "₸",
+      "pricePer": "1",
       "promoBadge": "Хит",
       "description": "Первая линия пляжа Карон, идеальный песок и комфортный зимний сезон.",
       "image": "assets/cat-tropical.jpg"
@@ -193,6 +198,7 @@
       "nights": 7,
       "price": 1850,
       "currency": "$",
+      "pricePer": "1",
       "promoBadge": "Акция",
       "description": "Быстрый трансфер на катере из Мале, пляжная вилла и питание полный пансион.",
       "image": "assets/cat-tropical.jpg"

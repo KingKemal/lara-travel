@@ -27,7 +27,8 @@
     showToast,
     syncSegmentedIndicators,
     applyBrandAndAppearance,
-    compressImageFile
+    compressImageFile,
+    isTourExpired
   } = ui;
 
   const STORAGE_THEME_KEY = "lara_travel_theme";
@@ -314,19 +315,35 @@
     }
 
     listEl.innerHTML = filtered
-      .map(
-        (t) => `
-          <article class="admin-tour-card glass-card ${t.active ? "" : "is-inactive"}" data-card-id="${esc(t.id)}">
+      .map((t) => {
+        const expired = isTourExpired(t);
+        const realIdx = state.content.tours.findIndex((x) => x.id === t.id);
+        const canUp = realIdx > 0;
+        const canDown = realIdx >= 0 && realIdx < state.content.tours.length - 1;
+        const perText = t.pricePer === "2" ? "за 2 чел." : "за 1 чел.";
+        return `
+          <article class="admin-tour-card glass-card ${t.active ? "" : "is-inactive"} ${expired ? "is-expired" : ""}" data-card-id="${esc(t.id)}">
             <div class="admin-tour-top">
               <img class="admin-tour-thumb" src="${esc(t.image || "assets/cat-beach.jpg")}" alt="${esc(t.title || t.country)}" />
               <div class="admin-tour-meta">
-                <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
-                  ${t.promoBadge ? `<span class="hot-promo-chip">${esc(t.promoBadge)}</span>` : ""}
-                  <span style="font-size: 12px; color: var(--text-tertiary);">${esc(t.departureCity)} • ${esc(t.flightType)}</span>
+                <div class="tour-card-head-row">
+                  <div class="tour-badges-inline">
+                    ${expired ? `<span class="expired-tour-chip">Дата прошла</span>` : ""}
+                    ${t.promoBadge ? `<span class="hot-promo-chip">${esc(t.promoBadge)}</span>` : ""}
+                    <span style="font-size: 12px; color: var(--text-tertiary);">${esc(t.departureCity)} • ${esc(t.flightType)}</span>
+                  </div>
+                  <div class="tour-sort-group" role="group" aria-label="Порядок карточки">
+                    <button type="button" class="tour-sort-btn tactile" data-move-tour="${esc(t.id)}:-1" ${canUp ? "" : "disabled"} title="Поднять выше" aria-label="Поднять выше">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg>
+                    </button>
+                    <button type="button" class="tour-sort-btn tactile" data-move-tour="${esc(t.id)}:1" ${canDown ? "" : "disabled"} title="Опустить ниже" aria-label="Опустить ниже">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                  </div>
                 </div>
                 <h3 class="admin-tour-title">${esc(t.country)}${t.resort ? ` • ${esc(t.resort)}` : ""} — ${esc(t.hotelName || t.title)}</h3>
                 <div class="admin-tour-sub">${esc(t.hotelStars)} • ${esc(t.meal)} • ${esc(t.dateFrom || "Даты по запросу")} • ${esc(t.nights)} ноч. • ${esc(t.operator)}</div>
-                <div class="admin-tour-price">от ${esc(formatPrice(t.price, t.currency))}</div>
+                <div class="admin-tour-price">от ${esc(formatPrice(t.price, t.currency))} <span class="admin-tour-price-per">• ${perText}</span></div>
               </div>
             </div>
 
@@ -349,9 +366,25 @@
               </div>
             </div>
           </article>
-        `
-      )
+        `;
+      })
       .join("");
+
+    $$("[data-move-tour]", listEl).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const [tourId, deltaStr] = btn.dataset.moveTour.split(":");
+        const delta = Number(deltaStr);
+        const idx = state.content.tours.findIndex((x) => x.id === tourId);
+        const nextIdx = idx + delta;
+        if (idx < 0 || nextIdx < 0 || nextIdx >= state.content.tours.length) return;
+        const temp = state.content.tours[idx];
+        state.content.tours[idx] = state.content.tours[nextIdx];
+        state.content.tours[nextIdx] = temp;
+        syncDraftAndStatus();
+        renderToursList();
+        showToast("Порядок карточек обновлён");
+      });
+    });
 
     $$("[data-toggle-active]", listEl).forEach((chk) => {
       chk.addEventListener("change", () => {
@@ -486,6 +519,7 @@
       nights: 7,
       price: 390000,
       currency: "₸",
+      pricePer: "1",
       promoBadge: "Горящий",
       description: "",
       image: "assets/cat-family.jpg",
@@ -495,7 +529,10 @@
 
   function openTourModal(existingTour) {
     state.editingTour = existingTour
-      ? Object.assign({}, existingTour, { _isNew: false })
+      ? Object.assign({ pricePer: "1" }, existingTour, {
+          pricePer: existingTour.pricePer === "2" ? "2" : "1",
+          _isNew: false
+        })
       : createBlankTour();
     syncEditorCalendarToDate(state.editingTour.dateFrom);
 
@@ -650,6 +687,13 @@
                 <button type="button" class="ios-seg-btn ${t.currency === "$" ? "is-active" : ""}" data-ed-curr="$">Доллар ($)</button>
               </div>
             </div>
+            <div class="apple-field full">
+              <label>Расчёт цены</label>
+              <div class="ios-segmented">
+                <button type="button" class="ios-seg-btn ${(t.pricePer || "1") !== "2" ? "is-active" : ""}" data-ed-priceper="1">За 1 чел.</button>
+                <button type="button" class="ios-seg-btn ${t.pricePer === "2" ? "is-active" : ""}" data-ed-priceper="2">За 2 чел.</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -723,6 +767,7 @@
     $$("[data-ed-stars]", body).forEach((b) => b.addEventListener("click", () => { t.hotelStars = b.dataset.edStars; renderTourModalBody(); }));
     $$("[data-ed-meal]", body).forEach((b) => b.addEventListener("click", () => { t.meal = b.dataset.edMeal; renderTourModalBody(); }));
     $$("[data-ed-curr]", body).forEach((b) => b.addEventListener("click", () => { t.currency = b.dataset.edCurr; renderTourModalBody(); }));
+    $$("[data-ed-priceper]", body).forEach((b) => b.addEventListener("click", () => { t.pricePer = b.dataset.edPriceper; renderTourModalBody(); }));
     $$("[data-ed-badge]", body).forEach((b) => b.addEventListener("click", () => { t.promoBadge = b.dataset.edBadge; renderTourModalBody(); }));
     $$("[data-ed-img]", body).forEach((b) => b.addEventListener("click", () => { t.image = b.dataset.edImg; renderTourModalBody(); }));
 

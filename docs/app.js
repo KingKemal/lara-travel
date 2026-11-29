@@ -28,7 +28,8 @@
     showToast,
     syncSegmentedIndicators,
     initHeaderScroll,
-    applyBrandAndAppearance
+    applyBrandAndAppearance,
+    isTourExpired
   } = ui;
 
   const STORAGE_THEME_KEY = "lara_travel_theme";
@@ -72,10 +73,24 @@
     return (d.countries && d.countries[ruName]) || ruName;
   }
 
+  function isDefaultSystemSetting(key, val) {
+    const def = catalog.defaultSettings[key];
+    if (val === undefined || val === null) return true;
+    const strVal = String(val).trim();
+    if (!strVal) return true;
+    if (def !== undefined && strVal === String(def).trim()) return true;
+    if (i18nMap.ru && i18nMap.ru[key] !== undefined && strVal === String(i18nMap.ru[key]).trim()) {
+      return true;
+    }
+    return false;
+  }
+
   function resolveLocalizedSetting(key) {
     const lang = getActiveLang();
     const s = siteContent.settings;
     if (lang === "ru") return s[key];
+    // Preserve custom texts manually changed in Admin «Профи» mode
+    if (!isDefaultSystemSetting(key, s[key])) return s[key];
     const d = dict();
     return d[key] !== undefined ? d[key] : s[key];
   }
@@ -449,14 +464,15 @@
       if (reqBtn) reqBtn.textContent = d.leaveReqBtn;
     }
 
-    const adminLink = $(".footer-admin-link");
-    if (adminLink) adminLink.textContent = d.footerCabinet;
-
     const launcherLabel = $("#floating-launcher-label");
     if (launcherLabel) {
       const mgr = String(s.manager || "Лаура").trim();
       launcherLabel.textContent = mgr.toLowerCase() === "лаура" ? d.launcherLaura : d.launcherMgr(mgr);
     }
+
+    const heroHotJumpWrap = $("#hero-hot-jump-wrap");
+    const heroHotJumpLabel = $("#hero-hot-jump-label");
+    if (heroHotJumpLabel) heroHotJumpLabel.textContent = d.heroHotJump;
 
     // Section visibility + Bento auto-symmetry
     const sec = s.sections || {};
@@ -465,6 +481,7 @@
       el.style.display = sec[key] === false ? "none" : "";
     });
     if (navHot) navHot.style.display = sec.hotTours === false ? "none" : "";
+    if (heroHotJumpWrap) heroHotJumpWrap.style.display = sec.hotTours === false ? "none" : "";
     if (contactsCard) contactsCard.classList.toggle("is-full", sec.twoGisCard === false);
 
     // Enabled Services + Symmetrical Grid
@@ -492,12 +509,21 @@
       wizTabs.style.display = enabledServices.length <= 1 ? "none" : "";
     }
 
-    // Advantages list
+    // Advantages list (preserve custom Pro edits across languages)
     const whyList = $("#why-list");
     if (whyList) {
-      const items = lang === "ru"
-        ? (Array.isArray(s.advantages) && s.advantages.length ? s.advantages : d.advantages)
-        : d.advantages;
+      const hasCustomAdv =
+        Array.isArray(s.advantages) &&
+        s.advantages.length > 0 &&
+        JSON.stringify(s.advantages) !== JSON.stringify(catalog.defaultSettings.advantages);
+      const items =
+        lang === "ru"
+          ? Array.isArray(s.advantages) && s.advantages.length
+            ? s.advantages
+            : d.advantages
+          : hasCustomAdv
+          ? s.advantages
+          : d.advantages;
       whyList.innerHTML = items
         .map(
           (item) => `
@@ -636,7 +662,7 @@
 
     const limit = Number(siteContent.settings.hotToursLimit) || 4;
     const hotList = (siteContent.tours || [])
-      .filter((t) => t.active && t.isHot)
+      .filter((t) => t.active && t.isHot && !isTourExpired(t))
       .slice(0, limit);
 
     if (!hotList.length) {
@@ -680,7 +706,7 @@
               <div class="hot-footer">
                 <div>
                   <div class="hot-price">${escapeHtml(d.priceFrom(formatPrice(tour.price, tour.currency)))}</div>
-                  <div class="hot-price-sub">${escapeHtml(tour.operator || "")}</div>
+                  <div class="hot-price-sub">${escapeHtml(d.pricePerLabel(tour.pricePer))}${tour.operator ? ` • ${escapeHtml(tour.operator)}` : ""}</div>
                 </div>
                 <span class="hot-cta-pill">
                   ${escapeHtml(d.choose)}
@@ -982,7 +1008,9 @@
 
   function getMatchingToursForWizard() {
     const t = wizardState.tours;
-    const activeTours = (siteContent.tours || []).filter((item) => item.active);
+    const activeTours = (siteContent.tours || []).filter(
+      (item) => item.active && !isTourExpired(item)
+    );
     if (!t.country) return [];
 
     const matches = activeTours.filter(
@@ -1029,7 +1057,7 @@
       `Вылет: ${tour.departureCity || ""} (${tour.flightType || ""})`,
       `Дата / ночи: ${tour.dateFrom || "По запросу"}, ${tour.nights || 7} ноч.`,
       `Туроператор: ${tour.operator || "РК"}`,
-      `Ориентир цены: от ${formatPrice(tour.price, tour.currency)}`,
+      `Ориентир цены: от ${formatPrice(tour.price, tour.currency)} (${tour.pricePer === "2" ? "за 2 чел." : "за 1 чел."})`,
       `Состав: ${t.adults} взр.${childrenText}`,
       `Рассрочка Kaspi / Halyk: ${t.installment ? "Да, рассчитать" : "Уточнить"}`
     );
@@ -1075,7 +1103,7 @@
                     <div class="matched-hotel">${escapeHtml(tour.hotelName || tour.title)} ${escapeHtml(tour.hotelStars || "")}</div>
                     <div class="matched-meta">${escapeHtml(tour.resort || trCountry(tour.country))} • ${escapeHtml(tour.dateFrom || "")} • ${escapeHtml(d.nightsShort(tour.nights || 7))} • ${escapeHtml(tour.meal || "")}</div>
                     <div class="matched-bottom">
-                      <span class="matched-price">${escapeHtml(d.priceFrom(formatPrice(tour.price, tour.currency)))}</span>
+                      <span class="matched-price">${escapeHtml(d.priceFrom(formatPrice(tour.price, tour.currency)))} <span style="font-size: 12px; font-weight: 500; color: var(--text-secondary);">• ${escapeHtml(d.pricePerLabel(tour.pricePer))}</span></span>
                       <a
                         href="${getWaBaseUrl()}${encodeURIComponent(buildExactOfferWhatsAppMessage(tour))}"
                         target="_blank"
@@ -2161,6 +2189,33 @@
     });
   }
 
+  function initFloatingLauncherObserver() {
+    const launcher = $("#floating-launcher");
+    const hero = $("#destinations");
+    if (!launcher || !hero) return;
+
+    const syncByScroll = () => {
+      const rect = hero.getBoundingClientRect();
+      launcher.classList.toggle("is-past-hero", rect.bottom <= 90);
+    };
+
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            const past = !entry.isIntersecting && entry.boundingClientRect.bottom <= 90;
+            launcher.classList.toggle("is-past-hero", past);
+          });
+        },
+        { threshold: 0, rootMargin: "-90px 0px 0px 0px" }
+      );
+      io.observe(hero);
+    }
+
+    window.addEventListener("scroll", syncByScroll, { passive: true });
+    syncByScroll();
+  }
+
   document.addEventListener("DOMContentLoaded", async () => {
     if (initHeaderScroll) initHeaderScroll();
     initHeaderControls();
@@ -2168,5 +2223,6 @@
     applySettingsToDom();
     renderMainSections();
     initWizardShell();
+    initFloatingLauncherObserver();
   });
 })();

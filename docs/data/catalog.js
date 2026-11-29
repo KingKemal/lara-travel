@@ -204,9 +204,11 @@
       hotSectionTitle: "Горящие подборки",
       hotSectionSub: "Актуальные направления из Шымкента и Алматы — нажмите, чтобы уточнить даты и цену",
       hotCustomBtn: "Свой подбор тура",
+      heroHotJump: "Смотреть горящие туры",
       hotEmptyTitle: "Горящие предложения обновляются",
       hotEmptySub: "Оставьте заявку в мастере — Лаура пришлёт актуальные вылеты на сегодня.",
       priceFrom: (val) => `от ${val}`,
+      pricePerLabel: (pp) => (String(pp) === "2" ? "за 2 чел." : "за 1 чел."),
       nightsShort: (n) => `${n} ноч.`,
       bentoSectionSuffix: "в Шымкенте",
       bentoSectionSub: "Рассрочка, проверенные туроператоры РК, офис в БЦ Altura и рейтинг 5.0 в 2GIS",
@@ -331,7 +333,7 @@
       firstNamePh: "Например: Айдана",
       lastNameLabel: "Фамилия",
       optionalPh: "Необязательно",
-      phoneLabel: "Телефон / WhatsApp",
+      phoneLabel: "Телефон / WhatsApp (необязательно)",
       notesLabel: "Пожелания",
       notesPh: "Первая линия, аквапарк, багаж или любые детали...",
       summaryTitle: (m) => `Резюме заявки (${m})`,
@@ -369,9 +371,11 @@
       hotSectionTitle: "Қызу турлар топтамасы",
       hotSectionSub: "Шымкент пен Алматыдан өзекті бағыттар — күндері мен бағасын нақтылау үшін басыңыз",
       hotCustomBtn: "Жеке тур таңдау",
+      heroHotJump: "Қызу турларды көру",
       hotEmptyTitle: "Қызу ұсыныстар жаңартылуда",
       hotEmptySub: "Шеберде өтінім қалдырыңыз — Лаура бүгінгі өзекті ұшуларды жібереді.",
       priceFrom: (val) => `${val} бастап`,
+      pricePerLabel: (pp) => (String(pp) === "2" ? "2 адамға" : "1 адамға"),
       nightsShort: (n) => `${n} түн`,
       bentoSectionSuffix: "Шымкентте",
       bentoSectionSub: "Бөліп төлеу, ҚР сенімді туроператорлары, Altura БО кеңсесі және 2GIS-те 5.0 рейтингі",
@@ -496,7 +500,7 @@
       firstNamePh: "Мысалы: Айдана",
       lastNameLabel: "Тегіңіз",
       optionalPh: "Міндетті емес",
-      phoneLabel: "Телефон / WhatsApp",
+      phoneLabel: "Телефон / WhatsApp (міндетті емес)",
       notesLabel: "Тілектеріңіз",
       notesPh: "Бірінші жағалау, аквапарк, жолжүк немесе басқа тілектер...",
       summaryTitle: (m) => `Өтінім түйіндемесі (${m})`,
@@ -551,9 +555,11 @@
       hotSectionTitle: "Qaynoq turlar toʻplami",
       hotSectionSub: "Chimkent va Olmaotadan dolzarb yoʻnalishlar — sana va narxni aniqlash uchun bosing",
       hotCustomBtn: "Shaxsiy tur tanlash",
+      heroHotJump: "Qaynoq turlarni koʻrish",
       hotEmptyTitle: "Qaynoq takliflar yangilanmoqda",
       hotEmptySub: "Soʻrov qoldiring — Laura bugungi dolzarb reyslarni yuboradi.",
       priceFrom: (val) => `${val} dan`,
+      pricePerLabel: (pp) => (String(pp) === "2" ? "2 kishiga" : "1 kishiga"),
       nightsShort: (n) => `${n} kecha`,
       bentoSectionSuffix: "Chimkentda",
       bentoSectionSub: "Boʻlib toʻlash, ishonchli turoperatorlar, Altura BM ofisi va 2GISʼda 5.0 reyting",
@@ -678,7 +684,7 @@
       firstNamePh: "Masalan: Aydana",
       lastNameLabel: "Familiyangiz",
       optionalPh: "Ixtiyoriy",
-      phoneLabel: "Telefon / WhatsApp",
+      phoneLabel: "Telefon / WhatsApp (ixtiyoriy)",
       notesLabel: "Istaklaringiz",
       notesPh: "Birinchi qirgʻoq, akvapark, yuk yoki boshqa tafsilotlar...",
       summaryTitle: (m) => `Soʻrov xulosasi (${m})`,
@@ -792,6 +798,19 @@
   function ruDateToIso(ruStr) {
     const m = String(ruStr || "").trim().match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
     return m ? `${m[3]}-${m[2]}-${m[1]}` : "";
+  }
+
+  function isTourExpired(tour) {
+    if (!tour || !tour.dateFrom) return false;
+    const raw = String(tour.dateFrom).trim();
+    const iso = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : ruDateToIso(raw);
+    if (!iso) return false;
+    const [y, m, d] = iso.split("-").map(Number);
+    if (!y || !m || !d) return false;
+    const depDate = new Date(y, m - 1, d);
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return depDate < todayStart;
   }
 
   function formatPrice(amount, currency = "₸") {
@@ -961,6 +980,7 @@
     toIso,
     isoToRuDate,
     ruDateToIso,
+    isTourExpired,
     formatPrice,
     showToast,
     syncSegmentedIndicators,

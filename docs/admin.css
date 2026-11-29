@@ -255,6 +255,82 @@
 .admin-tour-title { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
 .admin-tour-sub { font-size: 13px; color: var(--text-secondary); line-height: 1.38; overflow-wrap: anywhere; }
 .admin-tour-price { font-size: 15.5px; font-weight: 700; letter-spacing: -0.015em; }
+.admin-tour-price-per { font-size: 12.5px; font-weight: 500; color: var(--text-secondary); margin-left: 2px; }
+
+.admin-tour-card.is-expired {
+  border-color: rgba(217, 54, 54, 0.36);
+}
+
+.expired-tour-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  background: rgba(217, 54, 54, 0.14);
+  color: var(--danger);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.tour-card-head-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tour-badges-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+}
+
+.tour-sort-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.tour-sort-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--bg-control);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 180ms var(--ease-spring), background 180ms, opacity 180ms;
+}
+
+.tour-sort-btn:hover:not(:disabled) {
+  background: var(--bg-surface);
+  border-color: var(--brand-teal);
+}
+
+.tour-sort-btn:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.tour-sort-btn:disabled {
+  opacity: 0.32;
+  cursor: not-allowed;
+}
+
+.tour-sort-btn svg {
+  width: 16px;
+  height: 16px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
 
 .admin-tour-controls {
   margin-top: auto;
@@ -306,6 +382,7 @@
 @container tourcard (max-width: 460px) {
   .admin-tour-top { grid-template-columns: 70px minmax(0, 1fr); }
   .admin-tour-thumb { width: 70px; height: 70px; }
+  .tour-sort-btn { width: 44px; height: 44px; }
   .admin-tour-controls { flex-direction: column; align-items: stretch; }
   .admin-toggle-group { justify-content: space-between; }
   .admin-card-actions {
