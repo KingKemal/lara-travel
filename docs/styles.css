@@ -1309,10 +1309,6 @@ button {
   transition: opacity 180ms;
 }
 
-.footer-admin-link:hover {
-  opacity: 1;
-}
-
 /* Subtle Draft Preview Pill */
 .draft-pill {
   position: fixed;
@@ -2569,4 +2565,315 @@ button {
   .apple-cal { padding: 8px 4px; }
   .cal-day { width: 42px; height: 44px; font-size: 13.5px; }
   .ios-seg-btn { font-size: 11.5px; padding: 0 4px; }
+}
+
+
+/* ==========================================================================
+   Fluid Cross-Platform Layer (iPhone, Android, macOS, Windows)
+   Appended last so it refines earlier breakpoints without restructuring them.
+   ========================================================================== */
+
+:root {
+  --gutter: clamp(12px, 4vw, 32px);
+  --section-pad: clamp(28px, 5vw, 56px);
+  --card-pad: clamp(16px, 2.4vw, 24px);
+  --sheet-pad: clamp(12px, 3.6vw, 22px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+html {
+  /* Prevent layout jump on Windows/Linux when the modal locks scrolling */
+  scrollbar-gutter: stable;
+}
+
+body {
+  /* Native system fonts per platform: Apple, Windows (Segoe), Android (Roboto) */
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI",
+    "Inter", Roboto, "Noto Sans", system-ui, sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+.hero-title,
+.section-title,
+.step-question {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+p,
+.hero-subtitle,
+.section-sub,
+.bento-text {
+  text-wrap: pretty;
+}
+
+/* Fluid container respecting notches in landscape */
+.container {
+  width: min(
+    100% - 2 * max(var(--gutter), var(--safe-left), var(--safe-right)),
+    var(--container-max)
+  );
+}
+
+.header-wrap {
+  padding-left: max(10px, var(--safe-left));
+  padding-right: max(10px, var(--safe-right));
+}
+
+.page-section {
+  padding-block: var(--section-pad);
+}
+
+.bento-card,
+.destination-panel {
+  padding: var(--card-pad);
+}
+
+.hero-title {
+  font-size: clamp(28px, 3.6vw + 14px, 54px);
+}
+
+.hero-subtitle {
+  font-size: clamp(15px, 0.6vw + 13px, 19px);
+}
+
+.section-title {
+  font-size: clamp(22px, 1.6vw + 16px, 32px);
+}
+
+.floating-launcher {
+  right: max(12px, calc(var(--safe-right) + 12px));
+}
+
+/* Every flex/grid wrapper may shrink: no child forces horizontal overflow */
+.service-grid > *,
+.country-tiles-grid > *,
+.hot-grid > *,
+.bento-grid > *,
+.choice-grid > *,
+.matched-card > *,
+.hot-body,
+.hot-footer,
+.stepper-row,
+.stepper-info,
+.ios-toggle-row > div,
+.active-country-bar,
+.active-country-info {
+  min-width: 0;
+}
+
+.choice-pill {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.hot-title,
+.hot-resort,
+.matched-hotel,
+.country-tile-name {
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------------------------------------------
+   Container-Aware Wizard Sheet (adapts to the sheet width, not the viewport)
+   -------------------------------------------------------------------------- */
+
+.wizard-sheet {
+  container-type: inline-size;
+  container-name: sheet;
+}
+
+.wizard-body {
+  padding-inline: var(--sheet-pad);
+}
+
+@container sheet (max-width: 560px) {
+  .apple-input-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wizard-footer {
+    padding-inline: var(--sheet-pad);
+  }
+
+  .wizard-footer .btn {
+    min-height: 46px;
+    min-width: 0;
+  }
+
+  .wizard-footer-right {
+    flex: 1;
+    margin-left: 0;
+    justify-content: flex-end;
+  }
+
+  .wizard-footer:not(.is-final) .wizard-footer-right .btn-primary {
+    width: 100%;
+  }
+
+  .wizard-footer.is-final {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .wizard-footer.is-final .wizard-footer-primary {
+    order: -1;
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .wizard-footer.is-final .wizard-footer-secondary {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .wizard-footer.is-final .wizard-footer-secondary .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    margin-left: 0;
+    min-height: 44px;
+    padding: 0 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .matched-card {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+
+  .matched-thumb {
+    width: 64px;
+    height: 64px;
+  }
+
+  .matched-wa-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+@container sheet (max-width: 340px) {
+  .wizard-footer.is-final .wizard-footer-secondary {
+    flex-direction: column;
+  }
+
+  .matched-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .matched-thumb {
+    width: 100%;
+    height: 120px;
+  }
+}
+
+/* Short landscape phones (iPhone / Android rotated) */
+@media (max-height: 520px) and (orientation: landscape) {
+  .wizard-sheet {
+    max-height: 96vh;
+    max-height: 96dvh;
+  }
+
+  .wizard-top {
+    padding-block: 6px 8px;
+    gap: 6px;
+  }
+
+  .sheet-handle-wrap {
+    padding-block: 4px 2px;
+  }
+
+  .wizard-footer {
+    padding-top: 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Hot tours: calm curated set — max 4 cards, never a wall */
+.hot-grid > :nth-child(n + 5) {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Pointer vs Touch Feedback
+   -------------------------------------------------------------------------- */
+
+@media (hover: none), (pointer: coarse) {
+  .footer-admin-link:active {
+    opacity: 1;
+  }
+
+  .btn:active,
+  .hot-card:active,
+  .service-card:active,
+  .country-tile:active,
+  .wa-pill:active,
+  .floating-launcher:active {
+    transform: scale(0.97);
+    transition-duration: 90ms;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .footer-admin-link:hover {
+    opacity: 1;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Browser Fallbacks & Accessibility
+   -------------------------------------------------------------------------- */
+
+/* Browsers without backdrop-filter (older Firefox on Windows/Linux): solid glass */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-card,
+  .floating-header,
+  .wizard-sheet,
+  .hero-eyebrow {
+    background: var(--bg-surface);
+  }
+}
+
+/* Windows High Contrast / forced colors */
+@media (forced-colors: active) {
+  .btn,
+  .choice-pill,
+  .ios-seg-btn,
+  .summary-chip,
+  .glass-card {
+    border: 1px solid CanvasText;
+  }
+
+  .ios-seg-indicator,
+  .ambient-orbs {
+    display: none;
+  }
+
+  .ios-seg-btn.is-active,
+  .choice-pill.is-selected {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Visible keyboard focus (Windows/macOS keyboard users) */
+:where(button, a, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn:active,
+  .hot-card:active,
+  .service-card:active,
+  .country-tile:active {
+    transform: none;
+  }
 }

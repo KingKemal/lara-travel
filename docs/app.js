@@ -467,7 +467,7 @@
 
     const hotList = (siteContent.tours || [])
       .filter((t) => t.active && t.isHot)
-      .slice(0, 6);
+      .slice(0, 4);
 
     if (!hotList.length) {
       hotGrid.innerHTML = `

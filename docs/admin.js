@@ -743,7 +743,7 @@
           <label class="ios-toggle-row">
             <div>
               <div class="stepper-title">Показывать в «Горящие туры»</div>
-              <div class="stepper-sub">Выводится на главной странице (до 6 карточек)</div>
+              <div class="stepper-sub">Выводится на главной странице (до 4 карточек)</div>
             </div>
             <input type="checkbox" id="ed-hot-chk" class="ios-switch" ${t.isHot ? "checked" : ""} />
           </label>
